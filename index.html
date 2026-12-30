@@ -1,0 +1,4036 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>PAIGON • Dispatch Suite v3.0</title>
+  <link rel="icon" type="image/png" href="PAIGON_Symbol_White_on_Black.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            display: ['"Cinzel"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #050505;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-feature-settings: "tnum" on;
+    }
+
+    /* Subtle monochrome scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #080808; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2e; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #404046; }
+
+    /* Sharp Paigon obsidian panel containers */
+    .desk-panel {
+      background-color: #0c0c0e;
+      border: 1px solid #242428;
+      border-radius: 2px;
+    }
+
+    .desk-panel-header {
+      background-color: #121215;
+      border-bottom: 1px solid #242428;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #f4f4f5;
+    }
+
+    .desk-subbox {
+      background-color: #08080a;
+      border: 1px solid #202024;
+      border-radius: 2px;
+    }
+
+    /* Crisp flat monochrome inputs */
+    .desk-input {
+      background-color: #070709;
+      border: 1px solid #2a2a2f;
+      border-radius: 2px;
+      color: #ffffff;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .desk-input:hover {
+      border-color: #46464e;
+    }
+    .desk-input:focus {
+      outline: none;
+      border-color: #ffffff;
+      background-color: #0d0d10;
+    }
+
+    /* Crisp desktop buttons */
+    .desk-btn {
+      background-color: #141417;
+      border: 1px solid #2e2e34;
+      border-radius: 2px;
+      color: #e4e4e7;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .desk-btn:hover {
+      background-color: #1f1f24;
+      border-color: #71717a;
+      color: #ffffff;
+    }
+
+    /* Folder-style sharp tabs with stark white Paigon active top bar */
+    .desk-tab {
+      background-color: #09090b;
+      border: 1px solid #202024;
+      border-bottom: none;
+      border-radius: 2px 2px 0 0;
+      color: #71717a;
+      position: relative;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .desk-tab:hover {
+      background-color: #121215;
+      color: #e4e4e7;
+    }
+    .desk-tab.active {
+      background-color: #121215;
+      border-color: #2e2e34;
+      border-top: 2px solid #ffffff;
+      color: #ffffff;
+      margin-bottom: -1px;
+      padding-bottom: 8px;
+    }
+
+    /* Vehicle silhouette cards */
+    .veh-card {
+      background-color: #0a0a0c;
+      border: 1px solid #242428;
+      border-radius: 2px;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .veh-card:hover {
+      background-color: #141418;
+      border-color: #52525b;
+    }
+    .veh-card.active {
+      background-color: #17171c;
+      border-color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    }
+
+    input[type="range"] { accent-color: #ffffff; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* Interactive US Map state styling */
+    .us-state {
+      transition: fill 0.12s ease, stroke 0.12s ease, opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .us-state:hover {
+      stroke: #ffffff !important;
+      stroke-width: 1.4px !important;
+      filter: brightness(1.35);
+    }
+    .us-state.pinned {
+      stroke: #ffffff !important;
+      stroke-width: 1.8px !important;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-white/20 selection:text-white">
+
+  <!-- TOP BRAND & SHIFT TELEMETRY BAR -->
+  <header class="w-full bg-[#000000] border-b border-[#1f1f23] px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center">
+      <div class="flex items-baseline gap-2.5">
+        <span class="font-display text-lg font-bold tracking-[0.22em] text-white uppercase leading-none">P&#923;IG&#10022;N</span>
+        <span class="text-[#3f3f46]">|</span>
+        <span class="text-[11px] font-semibold tracking-[0.16em] text-[#a1a1aa] uppercase">DISPATCH SUITE</span>
+      </div>
+    </div>
+
+    <!-- Live Shift Telemetry -->
+    <div id="globalShiftTelemetry" class="flex flex-wrap items-center gap-2 text-xs text-[#a1a1aa]">
+      <!-- Populated dynamically -->
+    </div>
+  </header>
+
+  <!-- SECOND BAR: CRISP TAB STRIP + REPORTS / SETTINGS / RESET -->
+  <div class="w-full bg-[#08080a] border-b border-[#242428] px-4 lg:px-6 pt-2 flex flex-wrap items-end justify-between gap-3">
+    <nav class="flex items-end gap-1.5" aria-label="Main Tabs">
+      <button id="tab-btn-1" onclick="switchTab(1)" class="desk-tab px-4 py-1.5 text-xs font-semibold flex items-center gap-2">
+        <span>1. Carrier Vetting &amp; Scratchpad</span>
+      </button>
+      <button id="tab-btn-2" onclick="switchTab(2)" class="desk-tab active px-4 py-1.5 text-xs font-semibold flex items-center gap-2">
+        <span>2. Cargo Dimension Packer</span>
+      </button>
+      <button id="tab-btn-3" onclick="switchTab(3)" class="desk-tab px-4 py-1.5 text-xs font-semibold flex items-center gap-2">
+        <span>3. Booked Loads</span>
+        <span id="booked-count-badge" class="px-1.5 py-0.2 rounded-[2px] bg-[#1e1e24] text-[#a1a1aa] text-[10px] font-bold">0</span>
+      </button>
+      <button id="tab-btn-5" onclick="switchTab(5)" class="desk-tab px-4 py-1.5 text-xs font-semibold flex items-center gap-2">
+        <span>4. US Time Zones</span>
+      </button>
+    </nav>
+
+    <div class="flex items-center gap-2 pb-1.5">
+      <button id="tab-btn-4" onclick="toggleReportsView()" title="Analytics &amp; Reports" class="desk-btn px-3 py-1 text-xs font-medium flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-[#8ea2bf]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span>Reports</span>
+      </button>
+
+      <button onclick="openSettingsModal()" class="desk-btn px-3 py-1 text-xs font-medium flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-[#8ea2bf]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+
+      <button onclick="resetActiveTab()" class="desk-btn px-3 py-1 text-xs font-medium flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-[#8ea2bf]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Reset</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 w-full max-w-[1720px] mx-auto p-3.5 lg:p-4 flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: CARRIER VETTING & SCRATCHPAD                       -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-1" class="hidden flex-col gap-3.5 flex-1">
+      <!-- Editing Saved Load Banner (Hidden unless revisiting a booked load) -->
+      <div id="editing-load-banner" class="hidden items-center justify-between gap-3 px-3.5 py-2 bg-[#141418] border border-white/35 rounded-[2px] text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-white"></span>
+          <span class="text-[#d4d4d8]">Revisiting Booked Load: <strong id="editing-load-label" class="text-white"></strong></span>
+        </div>
+        <button onclick="cancelEditingLoad()" class="desk-btn px-2.5 py-1 text-[11px] font-medium">
+          Exit &amp; Start New Load
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch flex-1">
+
+        <!-- COLUMN 1: CARRIER & DRIVER DOSSIER -->
+        <div class="lg:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header">1. Carrier &amp; Driver Dossier</div>
+          <div class="p-3.5 flex flex-col gap-3 flex-1">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">MC / DOT #</label>
+                <input id="v-mc" type="text" class="desk-input w-full px-2.5 py-1.5 text-xs" placeholder="MC 1492044" oninput="onVettingChange()" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">Truck / Trailer #</label>
+                <input id="v-equipment" type="text" class="desk-input w-full px-2.5 py-1.5 text-xs" placeholder="Trk 412 / Trl 5304" oninput="onVettingChange()" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">Driver Name</label>
+                <input id="v-driver" type="text" class="desk-input w-full px-2.5 py-1.5 text-xs" placeholder="Marcus Vance" oninput="onVettingChange()" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">Driver Cell</label>
+                <input id="v-cell" type="text" class="desk-input w-full px-2.5 py-1.5 text-xs" placeholder="(214) 555-0184" oninput="onVettingChange()" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">Universal VIN <span class="text-[#71717a] font-normal">(Optional)</span></label>
+              <div class="relative flex items-center">
+                <input id="v-vin" type="text" maxlength="17" class="desk-input w-full pl-2.5 pr-20 py-1.5 text-xs uppercase tracking-wider" placeholder="17-character VIN (optional)" oninput="onVettingChange()" />
+                <span id="vin-badge" class="absolute right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  VERIFIED
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">ETA</label>
+                <input id="v-eta" type="text" class="desk-input w-full px-2.5 py-1.5 text-xs" placeholder="Today 16:30" oninput="onVettingChange()" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#8ea2bf] mb-1">Empty Status</label>
+                <div class="relative flex items-center">
+                  <span id="empty-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 absolute left-2.5 pointer-events-none"></span>
+                  <select id="v-status" class="desk-input w-full pl-6 pr-6 py-1.5 text-xs appearance-none cursor-pointer" onchange="onVettingChange()">
+                    <option value="Empty & Ready">Empty &amp; Ready</option>
+                    <option value="Not Empty Yet">Not Empty Yet</option>
+                    <option value="En Route Empty">En Route Empty</option>
+                    <option value="Unloading Now">Unloading Now</option>
+                    <option value="Loaded / On Site">Loaded / On Site</option>
+                  </select>
+                  <svg class="w-3 h-3 text-[#8ea2bf] absolute right-2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Conditional When / Where Empty (Shown when "Not Empty Yet" is selected) -->
+            <div id="v-empty-details-wrap" class="hidden">
+              <label class="block text-[11px] font-medium text-amber-300 mb-1">When / Where Empty</label>
+              <input id="v-empty-details" type="text" class="desk-input w-full px-2.5 py-1.5 text-xs border-amber-500/40 focus:border-amber-300" placeholder="e.g. Empty @ 15:30 in Charleston, SC" oninput="onVettingChange()" />
+            </div>
+
+            <!-- Save & Next Load Action Bar -->
+            <div class="mt-auto pt-3 border-t border-[#202024] flex items-center gap-2">
+              <button id="btn-save-load" onclick="saveAndNextLoad()" class="flex-1 py-2 px-3 rounded-[2px] bg-white hover:bg-zinc-200 text-black text-xs font-bold tracking-wide transition flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span id="btn-save-load-label">Save &amp; Next Load</span>
+              </button>
+              <button onclick="clearResetLoad()" class="desk-btn px-3 py-2 text-xs font-medium">
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 2: MANDATORY VETTING CHECKLIST & SCRATCHPAD -->
+        <div class="lg:col-span-4 flex flex-col gap-3.5">
+          <div class="desk-panel flex flex-col">
+            <div class="desk-panel-header flex items-center justify-between">
+              <span>2. Mandatory Vetting Checklist</span>
+              <span id="vetting-pill" class="text-[11px] font-semibold text-emerald-400">3 / 3 PASSED</span>
+            </div>
+            <div class="p-3.5 flex flex-col gap-2.5">
+              <div class="w-full h-1.5 bg-[#18181c] rounded-[1px] overflow-hidden">
+                <div id="vetting-progress-bar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%;"></div>
+              </div>
+
+              <div id="chk-card-1" onclick="toggleCheck(1)" class="cursor-pointer select-none p-2.5 rounded-[2px] border border-emerald-500/35 bg-emerald-500/[0.08] hover:bg-emerald-500/[0.12] transition flex items-start gap-2.5">
+                <div id="chk-box-1" class="mt-0.5 w-4 h-4 rounded-[2px] flex items-center justify-center bg-emerald-500 text-white text-[11px] font-bold shrink-0">✓</div>
+                <div>
+                  <div class="text-xs font-semibold text-white">Highway / Vetting Cleared</div>
+                  <div class="text-[11px] text-[#a1a1aa]">Active MC authority • Zero fraud or double-brokering flags</div>
+                </div>
+              </div>
+
+              <div id="chk-card-2" onclick="toggleCheck(2)" class="cursor-pointer select-none p-2.5 rounded-[2px] border border-emerald-500/35 bg-emerald-500/[0.08] hover:bg-emerald-500/[0.12] transition flex items-start gap-2.5">
+                <div id="chk-box-2" class="mt-0.5 w-4 h-4 rounded-[2px] flex items-center justify-center bg-emerald-500 text-white text-[11px] font-bold shrink-0">✓</div>
+                <div>
+                  <div class="text-xs font-semibold text-white">Universal VIN Verified</div>
+                  <div class="text-[11px] text-[#a1a1aa]">17-digit VIN recorded and cross-referenced on every load</div>
+                </div>
+              </div>
+
+              <div id="chk-card-3" onclick="toggleCheck(3)" class="cursor-pointer select-none p-2.5 rounded-[2px] border border-emerald-500/35 bg-emerald-500/[0.08] hover:bg-emerald-500/[0.12] transition flex items-start gap-2.5">
+                <div id="chk-box-3" class="mt-0.5 w-4 h-4 rounded-[2px] flex items-center justify-center bg-emerald-500 text-white text-[11px] font-bold shrink-0">✓</div>
+                <div>
+                  <div class="text-xs font-semibold text-white">Non-Stackable Fit Confirmed</div>
+                  <div class="text-[11px] text-[#a1a1aa]">Equipment interior dimensions verified against floor footprint</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="desk-panel flex flex-col flex-1">
+            <div class="desk-panel-header">Dispatch Scratchpad (Quick Notes)</div>
+            <div class="p-3.5 flex-1 flex flex-col">
+              <textarea id="v-notes" oninput="onVettingChange()" class="desk-input w-full flex-1 min-h-[120px] p-2.5 text-xs text-[#e4e4e7] leading-relaxed resize-none" placeholder="Driver call notes, appointment times, special handling..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3: AUTO-SANITIZED EXPORT TEMPLATES -->
+        <div class="lg:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header flex items-center justify-between">
+            <span>3. Auto-Sanitized Export Templates</span>
+            <span class="text-[10px] font-medium text-emerald-400 normal-case tracking-normal">✓ Rates &amp; Whse Stripped</span>
+          </div>
+          <div class="p-3.5 flex flex-col gap-3 flex-1">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#e4e4e7]">Carrier Load Offer Email</span>
+                <button onclick="copyTemplate('tpl-email', this)" class="desk-btn px-2.5 py-1 text-[11px] font-medium">Copy Email</button>
+              </div>
+              <textarea id="tpl-email" readonly class="desk-input w-full h-36 p-2.5 text-xs text-[#d4d4d8] leading-relaxed resize-none"></textarea>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#e4e4e7]">Driver Dispatch SMS</span>
+                <button onclick="copyTemplate('tpl-sms', this)" class="desk-btn px-2.5 py-1 text-[11px] font-medium">Copy SMS</button>
+              </div>
+              <textarea id="tpl-sms" readonly class="desk-input w-full h-20 p-2.5 text-xs text-[#d4d4d8] leading-relaxed resize-none"></textarea>
+            </div>
+
+            <div class="flex flex-col gap-1.5 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#e4e4e7]">Internal TMS Note (with ETA &amp; Empty Status)</span>
+                <button onclick="copyTemplate('tpl-tms', this)" class="px-2.5 py-1 rounded-[2px] bg-white hover:bg-zinc-200 text-black text-[11px] font-bold transition">Copy TMS Note</button>
+              </div>
+              <textarea id="tpl-tms" readonly class="desk-input w-full flex-1 min-h-[78px] p-2.5 text-xs text-[#ffffff] leading-relaxed resize-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: CARGO DIMENSION PACKER                             -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-2" class="flex flex-col gap-3.5 flex-1">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch flex-1">
+
+        <!-- COLUMN 1 (4 cols): CARGO DIMENSIONS & VEHICLE SPECIFICATIONS -->
+        <div class="xl:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header">1. Cargo Dimensions &amp; Vehicle Specifications</div>
+          <div class="p-3.5 flex flex-col gap-3.5 flex-1">
+
+            <!-- Multi-Row Compact Table -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#c9d6e8] uppercase tracking-wide">Cargo Dimensions (Multi-Row)</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="addDimRow()" class="desk-btn px-2 py-1 text-[11px] font-semibold">+ Add Row</button>
+                  <button onclick="resetCargoRows()" class="desk-btn px-2 py-1 text-[11px]">Reset</button>
+                </div>
+              </div>
+
+              <div class="desk-subbox overflow-hidden">
+                <div class="grid grid-cols-[26px_1fr_1fr_1fr_44px_36px_1.15fr_46px_22px] gap-1 px-1.5 py-1.5 bg-[#121215] border-b border-[#242428] text-[10px] font-semibold text-[#a1a1aa] uppercase text-center">
+                  <div>#</div>
+                  <div>L</div>
+                  <div>W</div>
+                  <div>H</div>
+                  <div>Unit</div>
+                  <div>Qty</div>
+                  <div>Wt</div>
+                  <div>Unit</div>
+                  <div></div>
+                </div>
+                <div id="dim-rows-container" class="divide-y divide-[#1e1e24] max-h-[210px] overflow-y-auto">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- 5 Vehicle Types with Exact Interior/Deck Dimensions & Silhouettes -->
+            <div class="flex flex-col gap-2">
+              <div class="text-xs font-semibold text-[#c9d6e8] uppercase tracking-wide">Vehicle Types &amp; Exact Dimensions</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <!-- 53' Dry Van -->
+                <button id="eq-btn-van53" onclick="selectEquipment('van53')" class="veh-card active p-2 text-left flex flex-col gap-1">
+                  <div class="flex items-center justify-between w-full">
+                    <svg class="w-10 h-5 text-[#e4e4e7]" viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <rect x="2" y="4" width="42" height="16" rx="1" />
+                      <path d="M44 10h10l5 5v5H44V10z" />
+                      <circle cx="10" cy="22" r="2.5" /><circle cx="17" cy="22" r="2.5" /><circle cx="52" cy="22" r="2.5" />
+                    </svg>
+                    <span id="eq-chk-van53" class="text-[11px] font-bold text-white">✓</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-white leading-tight">53' Dry Van</div>
+                  <div class="text-[10px] text-[#a1a1aa] leading-tight">53' L × 102" W × 110" H</div>
+                  <div class="text-[10px] text-[#71717a] leading-tight">Max 45,000 lbs</div>
+                </button>
+
+                <!-- 26ft Box Truck -->
+                <button id="eq-btn-box26" onclick="selectEquipment('box26')" class="veh-card p-2 text-left flex flex-col gap-1">
+                  <div class="flex items-center justify-between w-full">
+                    <svg class="w-10 h-5 text-[#e4e4e7]" viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <rect x="6" y="5" width="32" height="15" rx="1" />
+                      <path d="M38 10h11l5 5v5H38V10z" />
+                      <circle cx="15" cy="22" r="2.5" /><circle cx="46" cy="22" r="2.5" />
+                    </svg>
+                    <span id="eq-chk-box26" class="hidden text-[11px] font-bold text-white">✓</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-white leading-tight">26ft Box Truck</div>
+                  <div class="text-[10px] text-[#a1a1aa] leading-tight">26' L × 96" W × 96" H</div>
+                  <div class="text-[10px] text-[#71717a] leading-tight">Max 10,000 lbs</div>
+                </button>
+
+                <!-- Sprinter Van -->
+                <button id="eq-btn-sprinter" onclick="selectEquipment('sprinter')" class="veh-card p-2 text-left flex flex-col gap-1">
+                  <div class="flex items-center justify-between w-full">
+                    <svg class="w-10 h-5 text-[#e4e4e7]" viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M10 8h28l8 5 6 2v5H10V8z" />
+                      <circle cx="18" cy="22" r="2.5" /><circle cx="44" cy="22" r="2.5" />
+                    </svg>
+                    <span id="eq-chk-sprinter" class="hidden text-[11px] font-bold text-white">✓</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-white leading-tight">Sprinter Van</div>
+                  <div class="text-[10px] text-[#a1a1aa] leading-tight">12' L × 52" W × 72" H</div>
+                  <div class="text-[10px] text-[#71717a] leading-tight">Max 3,500 lbs</div>
+                </button>
+
+                <!-- 48' Flatbed -->
+                <button id="eq-btn-flatbed" onclick="selectEquipment('flatbed')" class="veh-card p-2 text-left flex flex-col gap-1">
+                  <div class="flex items-center justify-between w-full">
+                    <svg class="w-10 h-5 text-[#e4e4e7]" viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M2 17h42v3H2v-3z" />
+                      <path d="M44 10h10l5 5v5H44V10z" />
+                      <circle cx="10" cy="22" r="2.5" /><circle cx="17" cy="22" r="2.5" /><circle cx="52" cy="22" r="2.5" />
+                    </svg>
+                    <span id="eq-chk-flatbed" class="hidden text-[11px] font-bold text-white">✓</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-white leading-tight">48' Flatbed</div>
+                  <div class="text-[10px] text-[#a1a1aa] leading-tight">48' L × 102" W × 102" H</div>
+                  <div class="text-[10px] text-[#71717a] leading-tight">Max 48,000 lbs</div>
+                </button>
+
+                <!-- 53' Step Deck -->
+                <button id="eq-btn-stepdeck" onclick="selectEquipment('stepdeck')" class="veh-card p-2 text-left flex flex-col gap-1 col-span-2 sm:col-span-2">
+                  <div class="flex items-center justify-between w-full">
+                    <svg class="w-12 h-5 text-[#e4e4e7]" viewBox="0 0 72 28" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M2 19h38v-4h12v5H2v-1z" />
+                      <path d="M52 10h10l5 5v5H52V10z" />
+                      <circle cx="10" cy="22" r="2.5" /><circle cx="17" cy="22" r="2.5" /><circle cx="60" cy="22" r="2.5" />
+                    </svg>
+                    <span id="eq-chk-stepdeck" class="hidden text-[11px] font-bold text-white">✓</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-white leading-tight">53' Step Deck (43' Lower / 10' Upper)</div>
+                  <div class="text-[10px] text-[#a1a1aa] leading-tight">53' L × 102" W × 120" H Low (102" Up) • Max 48,000 lbs</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Non-Stackable Lock Banner -->
+            <label id="nonstack-banner" class="mt-auto cursor-pointer select-none flex items-center gap-2.5 px-3 py-2 rounded-[2px] border border-amber-500/45 bg-amber-500/10">
+              <input id="c-nonstack" type="checkbox" checked onchange="onCargoGlobalChange()" class="w-3.5 h-3.5 accent-amber-400 cursor-pointer" />
+              <span id="nonstack-label" class="text-[11px] font-semibold tracking-wide text-amber-300 uppercase">LOCKED: NON-STACKABLE FREIGHT (FLOOR LOADING ONLY)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- COLUMN 2 (4 cols): INTERACTIVE 3D TRAILER PACKER & 2D FLOOR PLAN -->
+        <div class="xl:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header flex items-center justify-between">
+            <span>2. Interactive 3D Trailer Packer &amp; 2D Floor Plan</span>
+          </div>
+          <div class="p-3.5 flex flex-col gap-3 flex-1">
+            <!-- Selected Vehicle Specs Readout -->
+            <div class="desk-subbox px-3 py-1.5 flex items-center justify-between text-[11px]">
+              <span class="text-[#a1a1aa]">Active Spec:</span>
+              <strong id="selected-vehicle-specs" class="text-white">53' Dry Van: 53' L × 102" W × 110" H | Max 45,000 lbs</strong>
+            </div>
+
+            <!-- 3D Wireframe Canvas -->
+            <div id="canvas3d-wrap" class="relative desk-subbox w-full h-[270px] overflow-hidden cursor-grab active:cursor-grabbing select-none">
+              <canvas id="canvas3d" class="block w-full h-full"></canvas>
+
+              <!-- Rotate Angle Popover -->
+              <div id="rotate-popover" class="hidden absolute bottom-2 left-2 z-20 bg-[#121215] border border-[#3a3a42] rounded-[2px] px-3 py-2 shadow-xl flex items-center gap-2.5">
+                <span class="text-[11px] text-[#a1a1aa]">Angle:</span>
+                <input id="viz-angle-slider" type="range" min="-80" max="80" value="28" oninput="onAngleSliderInput(this.value)" class="w-28" />
+                <span id="viz-angle-val" class="text-[11px] font-semibold text-white w-8 text-right">28°</span>
+              </div>
+            </div>
+
+            <!-- 2D Floor Plan -->
+            <div class="flex flex-col gap-1.5">
+              <div id="floor-plan-header" class="text-xs font-semibold text-[#d4d4d8]">Floor Plan: 0.0 / 53 ft Used | 53.0 ft Free</div>
+              <div id="canvas2d-wrap" class="desk-subbox w-full h-[108px] overflow-hidden">
+                <canvas id="canvas2d" class="block w-full h-full"></canvas>
+              </div>
+            </div>
+
+            <!-- Visualizer Controls -->
+            <div class="mt-auto grid grid-cols-4 gap-1.5">
+              <button onclick="toggleRotatePopover()" class="desk-btn py-1.5 px-2 text-[11px] font-medium">Rotate 3D</button>
+              <button onclick="cycleZoom()" class="desk-btn py-1.5 px-2 text-[11px] font-medium">
+                <span id="zoom-btn-label">Zoom 1.0x</span>
+              </button>
+              <button onclick="toggleTopDownView()" class="desk-btn py-1.5 px-2 text-[11px] font-medium">
+                <span id="view-mode-label">Top-Down</span>
+              </button>
+              <button onclick="toggleRotateCargo90()" class="desk-btn py-1.5 px-2 text-[11px] font-medium flex items-center justify-center gap-1">
+                <span>90°</span>
+                <span id="rot90-badge" class="text-[10px] px-1 rounded-[2px] bg-[#0e141f] text-[#8ea2bf]">OFF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3 (4 cols): SPACE ANALYSIS & DISPATCH FIT REPORT -->
+        <div class="xl:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header">3. Space Analysis &amp; Dispatch Fit Report</div>
+
+          <div class="p-3.5 flex flex-col gap-3 flex-1">
+            <!-- Space Needed Box -->
+            <div class="flex flex-col gap-1.5">
+              <div class="text-xs font-semibold text-[#c9d6e8] uppercase tracking-wide">Space Needed (Cargo Footprint)</div>
+              <div class="desk-subbox p-3 flex flex-col gap-1.5 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-[#8ea2bf]">Required Space:</span>
+                  <strong id="need-summary-dims" class="text-white">0.0' L × 0" W × 0" H</strong>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#8ea2bf]">Total Pieces:</span>
+                  <strong id="need-summary-pcs" class="text-white">0</strong>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#8ea2bf]">Total Weight:</span>
+                  <strong id="need-summary-wt" class="text-white">0 lbs (0 kg)</strong>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-[#1e2a3d]">
+                  <span class="text-[#8ea2bf]">Selected Truck Fit:</span>
+                  <strong id="fit-status-inline" class="text-emerald-400">Fits Cleanly</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Vehicle Recommendation Box -->
+            <div class="flex flex-col gap-1.5">
+              <div class="text-xs font-semibold text-[#c9d6e8] uppercase tracking-wide">Vehicle Recommendation</div>
+              <div id="vehicle-rec-card" class="rounded-[2px] p-3 border flex flex-col gap-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Auto-Generated Dispatch Fit Report -->
+            <div class="flex flex-col gap-1.5 flex-1">
+              <div class="text-xs font-semibold text-[#c9d6e8] uppercase tracking-wide">Auto-Generated Dispatch Fit Report</div>
+              <textarea id="fit-report-box" readonly class="desk-input p-2.5 text-xs text-[#d6e0f0] leading-relaxed flex-1 min-h-[165px] resize-none"></textarea>
+              <button onclick="copyTemplate('fit-report-box', this)" class="desk-btn w-full py-2 text-xs font-semibold flex items-center justify-center gap-2 hover:border-indigo-400/60">
+                <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copy Fit Report to Clipboard</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: BOOKED LOADS HISTORY                               -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-3" class="hidden flex-col gap-3.5 flex-1">
+      <div class="desk-panel flex flex-col flex-1">
+        <div class="desk-panel-header flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span>Booked Loads</span>
+            <span id="booked-header-count" class="text-[11px] font-medium text-[#a1a1aa] normal-case tracking-normal">(0 today)</span>
+            <div class="inline-flex border border-[#2e2e34] rounded-[2px] overflow-hidden normal-case tracking-normal">
+              <button id="booked-view-shift" onclick="setBookedViewMode('shift')" class="px-2.5 py-0.5 text-[11px] font-semibold bg-white text-black transition">
+                Current Shift
+              </button>
+              <button id="booked-view-all" onclick="setBookedViewMode('all')" class="px-2.5 py-0.5 text-[11px] font-semibold bg-[#0e0e11] text-[#a1a1aa] hover:text-white transition">
+                All Dates
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="booked-search"
+              type="text"
+              placeholder="Search MC, driver, VIN, notes..."
+              oninput="renderBookedLoads()"
+              class="desk-input px-2.5 py-1 text-xs w-56 sm:w-64 font-normal normal-case tracking-normal"
+            />
+            <button id="btn-clear-booked" onclick="clearAllBookedLoads()" class="desk-btn px-2.5 py-1 text-[11px] font-medium normal-case tracking-normal text-red-400 border-red-500/30 hover:border-red-400">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 flex-1 flex flex-col">
+          <div id="booked-loads-list" class="flex flex-col gap-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ANALYTICS & REPORTS (MONTHLY / YEARLY)             -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-4" class="hidden flex-col gap-3.5 flex-1">
+      <!-- Report Toolbar -->
+      <div class="desk-panel px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-white">Dispatch Performance Report</span>
+          <span class="text-[#3f3f46]">|</span>
+          <!-- Monthly / Yearly Switcher -->
+          <div class="inline-flex border border-[#2e2e34] rounded-[2px] overflow-hidden">
+            <button id="rep-mode-monthly" onclick="setReportMode('monthly')" class="px-3 py-1 text-xs font-semibold bg-white text-black transition">
+              Monthly
+            </button>
+            <button id="rep-mode-yearly" onclick="setReportMode('yearly')" class="px-3 py-1 text-xs font-semibold bg-[#0e0e11] text-[#a1a1aa] hover:text-white transition">
+              Yearly
+            </button>
+          </div>
+          <!-- Period Selector -->
+          <select id="rep-period-select" onchange="onReportPeriodChange()" class="desk-input px-2.5 py-1 text-xs font-medium cursor-pointer">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-sample-data" onclick="toggleSampleReportData()" class="desk-btn px-3 py-1 text-xs font-medium">
+            Load Sample Data
+          </button>
+          <button onclick="downloadReportCSV()" class="desk-btn px-3 py-1 text-xs font-semibold flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#a1a1aa]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            <span>Download CSV</span>
+          </button>
+          <button onclick="downloadReportHTML()" class="px-3 py-1 rounded-[2px] bg-white hover:bg-zinc-200 text-black text-xs font-bold flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Download Full Report</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        <div class="desk-panel p-3 flex flex-col gap-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">Loads Booked</span>
+          <div id="rep-kpi-total" class="text-2xl font-bold text-white leading-tight">0</div>
+          <div id="rep-kpi-total-sub" class="text-[11px] text-[#71717a]">0 active days</div>
+        </div>
+
+        <div class="desk-panel p-3 flex flex-col gap-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">Daily Average</span>
+          <div id="rep-kpi-avg" class="text-2xl font-bold text-white leading-tight">0.0</div>
+          <div id="rep-kpi-avg-sub" class="text-[11px] text-[#71717a]">per active day</div>
+        </div>
+
+        <div class="desk-panel p-3 flex flex-col gap-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">Period Projection</span>
+          <div id="rep-kpi-proj" class="text-2xl font-bold text-emerald-400 leading-tight">0</div>
+          <div id="rep-kpi-proj-sub" class="text-[11px] text-[#71717a]">estimated end-of-period</div>
+        </div>
+
+        <div class="desk-panel p-3 flex flex-col gap-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">Busiest Hour (Avg)</span>
+          <div id="rep-kpi-peak" class="text-2xl font-bold text-white leading-tight">--:--</div>
+          <div id="rep-kpi-peak-sub" class="text-[11px] text-[#71717a]">No booking data yet</div>
+        </div>
+
+        <div class="desk-panel p-3 flex flex-col gap-1 col-span-2 md:col-span-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">Vetting &amp; Repeat MCs</span>
+          <div id="rep-kpi-quality" class="text-2xl font-bold text-white leading-tight">0%</div>
+          <div id="rep-kpi-quality-sub" class="text-[11px] text-[#71717a]">0 unique MCs</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+        <!-- Loads Per Day / Per Month + Projection Chart -->
+        <div class="xl:col-span-7 desk-panel flex flex-col">
+          <div class="desk-panel-header flex items-center justify-between">
+            <span id="rep-volume-chart-title">Loads Booked Per Day &amp; Projection</span>
+            <span class="text-[10px] font-medium text-[#a1a1aa] normal-case tracking-normal flex items-center gap-3">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 bg-white inline-block rounded-[1px]"></span>Booked</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 bg-[#3f3f46] border border-dashed border-[#a1a1aa] inline-block rounded-[1px]"></span>Projected</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>Target</span>
+            </span>
+          </div>
+          <div class="p-3.5 flex-1">
+            <div id="rep-chart-volume-wrap" class="desk-subbox w-full h-[230px] overflow-hidden">
+              <canvas id="rep-chart-volume" class="block w-full h-full"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Busiest Time of Day (Hourly Distribution) -->
+        <div class="xl:col-span-5 desk-panel flex flex-col">
+          <div class="desk-panel-header flex items-center justify-between">
+            <span>Busiest Time of Day (Avg Distribution)</span>
+            <span id="rep-hourly-window" class="text-[10px] font-medium text-emerald-400 normal-case tracking-normal">Peak Window: --</span>
+          </div>
+          <div class="p-3.5 flex-1">
+            <div id="rep-chart-hourly-wrap" class="desk-subbox w-full h-[230px] overflow-hidden">
+              <canvas id="rep-chart-hourly" class="block w-full h-full"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Details Row: Day-of-Week + Status/Carrier Stats + Daily Log Table -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 flex-1">
+        <!-- Day-of-Week & Operational Breakdown -->
+        <div class="xl:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header">Day-of-Week &amp; Operational Mix</div>
+          <div class="p-3.5 flex flex-col gap-4 flex-1">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold uppercase tracking-wide text-[#d4d4d8]">Volume by Weekday</span>
+                <span id="rep-busiest-weekday" class="text-emerald-400 font-semibold">--</span>
+              </div>
+              <div id="rep-weekday-bars" class="flex flex-col gap-1.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <div class="border-t border-[#202024] pt-3 flex flex-col gap-2">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-[#d4d4d8]">Additional Dispatch Metrics</div>
+              <div id="rep-extra-stats" class="desk-subbox p-2.5 flex flex-col gap-1.5 text-xs">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily / Monthly Breakdown Table -->
+        <div class="xl:col-span-8 desk-panel flex flex-col">
+          <div class="desk-panel-header flex items-center justify-between">
+            <span id="rep-table-title">Daily Booking Breakdown</span>
+            <span id="rep-table-subtitle" class="text-[10px] font-medium text-[#a1a1aa] normal-case tracking-normal">0 entries</span>
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col">
+            <div class="desk-subbox overflow-hidden flex-1 flex flex-col">
+              <div class="grid grid-cols-12 gap-2 px-3 py-2 bg-[#121215] border-b border-[#242428] text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">
+                <div class="col-span-3">Date / Period</div>
+                <div class="col-span-2 text-center">Loads</div>
+                <div class="col-span-2 text-center">Vetted Pass</div>
+                <div class="col-span-2 text-center">Peak Hour</div>
+                <div class="col-span-3 text-right">vs. Shift Target</div>
+              </div>
+              <div id="rep-breakdown-table" class="divide-y divide-[#1a1a1f] max-h-[250px] overflow-y-auto text-xs">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: US TIME ZONES & INTERACTIVE MAP                    -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-5" class="hidden flex-col gap-3.5 flex-1">
+      <!-- Top Controls Bar -->
+      <div class="desk-panel px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-white">US Time Zones &amp; State Map</span>
+          <span class="text-[#3f3f46]">|</span>
+          <span class="text-[11px] text-[#a1a1aa]">Hover any state for live time zone &amp; split-zone details • Click to pin &amp; copy</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="tz-state-search"
+            type="text"
+            placeholder="Find state (e.g. TX, Arizona)..."
+            oninput="onStateSearchInput(this.value)"
+            class="desk-input px-2.5 py-1 text-xs w-48 sm:w-56"
+          />
+          <button id="btn-clock-format" onclick="toggleClockFormat()" class="desk-btn px-3 py-1 text-xs font-semibold">
+            24H Format
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Live US Time Zone Cards -->
+      <div id="us-tz-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <!-- Populated dynamically every second -->
+      </div>
+
+      <!-- Main Map + State Inspector -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch flex-1">
+        <!-- Interactive US Map (8 cols) -->
+        <div class="xl:col-span-8 desk-panel flex flex-col">
+          <div class="desk-panel-header flex flex-wrap items-center justify-between gap-2">
+            <span>Interactive US Time Zone Map</span>
+            <div class="flex flex-wrap items-center gap-3 text-[10px] font-medium normal-case tracking-normal text-[#a1a1aa]">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-[1px]" style="background:#3f3f46;border:1px solid #71717a"></span>Eastern</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-[1px]" style="background:#2e3748;border:1px solid #64748b"></span>Central</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-[1px]" style="background:#3b3228;border:1px solid #a18868"></span>Mountain</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-[1px]" style="background:#243433;border:1px solid #527a76"></span>Pacific</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-[1px]" style="background:#2b2638;border:1px solid #7c6f9c"></span>AK / HI</span>
+            </div>
+          </div>
+
+          <div id="us-map-container" class="relative p-3 flex-1 min-h-[380px] flex items-center justify-center bg-[#070709] overflow-hidden">
+            <div id="us-map-loading" class="text-xs text-[#71717a]">Loading interactive US map...</div>
+
+            <!-- Floating Hover Tooltip -->
+            <div id="us-map-tooltip" class="hidden pointer-events-none fixed z-50 bg-[#0c0c0e] border border-white/50 rounded-[2px] px-3 py-2 shadow-2xl min-w-[205px]">
+              <!-- Populated dynamically on hover -->
+            </div>
+          </div>
+        </div>
+
+        <!-- State Time Inspector & Zone Filter (4 cols) -->
+        <div class="xl:col-span-4 desk-panel flex flex-col">
+          <div class="desk-panel-header flex items-center justify-between">
+            <span>State Time Inspector</span>
+            <span id="tz-inspector-badge" class="text-[10px] font-medium text-[#a1a1aa] normal-case tracking-normal">Hover a state</span>
+          </div>
+
+          <div class="p-3.5 flex flex-col gap-3 flex-1">
+            <div id="tz-state-inspector" class="desk-subbox p-3.5 flex flex-col gap-2.5">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div class="flex flex-col gap-1.5 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-[#d4d4d8]">Filter Map by Zone</span>
+                <button id="btn-clear-zone-filter" onclick="setZoneFilter(null)" class="hidden text-[11px] text-white underline hover:text-[#d4d4d8]">Show All</button>
+              </div>
+              <div id="tz-zone-filter-list" class="flex flex-col gap-1.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER STATUS BAR -->
+  <footer class="w-full bg-[#000000] border-t border-[#1f1f23] px-4 lg:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#71717a]">
+    <div>Global Shortcut: <span class="text-[#d4d4d8] font-medium">Alt + Q</span> to summon PAIGON to Carrier Vetting</div>
+    <div class="font-display tracking-[0.14em] text-[#a1a1aa] uppercase">PAIGON • Dispatch Suite v3.0</div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- SETTINGS MODAL (HIDDEN UNTIL CLICKED)                     -->
+  <!-- ========================================================= -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="desk-panel w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <div class="desk-panel-header flex items-center justify-between">
+        <span>Shift &amp; Target Settings</span>
+        <button onclick="closeSettingsModal()" class="text-[#8ea2bf] hover:text-white text-sm leading-none px-1">✕</button>
+      </div>
+
+      <div class="p-4 flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <div class="text-xs font-semibold text-[#c9d6e8] uppercase">Shift Hours</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-[#8ea2bf] mb-1">Start</label>
+              <input id="set-start" type="time" class="desk-input w-full px-2.5 py-1.5 text-xs" oninput="updateModalPacingPreview()" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#8ea2bf] mb-1">End</label>
+              <input id="set-end" type="time" class="desk-input w-full px-2.5 py-1.5 text-xs" oninput="updateModalPacingPreview()" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="applyShiftPreset('15:00','00:00')" class="desk-btn px-2 py-1 text-[11px]">Late (15:00 – 00:00)</button>
+            <button onclick="applyShiftPreset('07:00','16:00')" class="desk-btn px-2 py-1 text-[11px]">Day (07:00 – 16:00)</button>
+            <button onclick="applyShiftPreset('23:00','08:00')" class="desk-btn px-2 py-1 text-[11px]">Night (23:00 – 08:00)</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 border-t border-[#222f43] pt-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#c9d6e8] uppercase mb-1">Target Loads per Shift</label>
+            <input id="set-target" type="number" min="1" max="200" class="desk-input w-full px-2.5 py-1.5 text-xs" oninput="updateModalPacingPreview()" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[#c9d6e8] uppercase mb-1">Current Loads Covered</label>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button onclick="stepModalLoads(-1)" class="desk-btn w-7 h-7 text-sm font-bold">-</button>
+                <input id="set-covered" type="number" min="0" max="500" class="desk-input w-16 text-center py-1 text-xs font-semibold" oninput="updateModalPacingPreview()" />
+                <button onclick="stepModalLoads(1)" class="desk-btn w-7 h-7 text-sm font-bold">+</button>
+              </div>
+              <button onclick="resetCounterInModal()" class="px-2.5 py-1 rounded-[2px] bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs text-red-300">
+                Reset to 0
+              </button>
+            </div>
+          </div>
+
+          <div id="modal-pacing-preview" class="desk-subbox px-3 py-2 text-xs text-[#b5c5dc]">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-[#222f43] pt-3">
+          <button onclick="closeSettingsModal()" class="desk-btn px-3 py-1.5 text-xs font-medium">Cancel</button>
+          <button onclick="saveSettingsModal()" class="px-4 py-1.5 rounded-[2px] bg-white hover:bg-zinc-200 text-black text-xs font-bold">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-10 right-5 z-50 bg-[#121215] border border-white/50 text-white px-3.5 py-2 rounded-[2px] shadow-xl text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-150">
+    <span id="toast-msg">Copied</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'paigon_dispatch_suite_v3_1';
+
+    const ROW_COLORS = [
+      { hex: '#f59e0b', fillTop: 'rgba(245, 158, 11, 0.45)', fillS1: 'rgba(245, 158, 11, 0.28)', fillS2: 'rgba(217, 119, 6, 0.36)' },
+      { hex: '#3b82f6', fillTop: 'rgba(59, 130, 246, 0.45)', fillS1: 'rgba(59, 130, 246, 0.28)', fillS2: 'rgba(37, 99, 235, 0.36)' },
+      { hex: '#a855f7', fillTop: 'rgba(168, 85, 247, 0.45)', fillS1: 'rgba(168, 85, 247, 0.28)', fillS2: 'rgba(126, 34, 206, 0.36)' },
+      { hex: '#10b981', fillTop: 'rgba(16, 185, 129, 0.45)', fillS1: 'rgba(16, 185, 129, 0.28)', fillS2: 'rgba(5, 150, 105, 0.36)' },
+      { hex: '#ec4899', fillTop: 'rgba(236, 72, 153, 0.45)', fillS1: 'rgba(236, 72, 153, 0.28)', fillS2: 'rgba(219, 39, 119, 0.36)' },
+      { hex: '#06b6d4', fillTop: 'rgba(6, 182, 212, 0.45)',  fillS1: 'rgba(6, 182, 212, 0.28)',  fillS2: 'rgba(8, 145, 178, 0.36)' }
+    ];
+
+    /* 5 Freight Equipment Types with Exact Dimensions & Deck Type */
+    const EQUIPMENT = {
+      sprinter: {
+        key: 'sprinter', rank: 1, deckType: 'enclosed',
+        name: "Sprinter Van",
+        shortDims: `12' L × 52" W × 72" H`,
+        maxLin: 144, maxLft: 12, maxWin: 52, maxHin: 72, maxWeight: 3500
+      },
+      box26: {
+        key: 'box26', rank: 2, deckType: 'enclosed',
+        name: "26ft Box Truck",
+        shortDims: `26' L × 96" W × 96" H`,
+        maxLin: 312, maxLft: 26, maxWin: 96, maxHin: 96, maxWeight: 10000
+      },
+      van53: {
+        key: 'van53', rank: 3, deckType: 'enclosed',
+        name: "53' Dry Van",
+        shortDims: `53' L × 102" W × 110" H`,
+        maxLin: 636, maxLft: 53, maxWin: 102, maxHin: 110, maxWeight: 45000
+      },
+      flatbed: {
+        key: 'flatbed', rank: 4, deckType: 'flatbed',
+        name: "48' Flatbed",
+        shortDims: `48' L × 102" W × 102" H`,
+        maxLin: 576, maxLft: 48, maxWin: 102, maxHin: 102, maxWeight: 48000
+      },
+      stepdeck: {
+        key: 'stepdeck', rank: 5, deckType: 'stepdeck',
+        name: "53' Step Deck",
+        shortDims: `53' L (43' Low) × 102" W × 120" H`,
+        maxLin: 636, maxLft: 53, maxWin: 102, maxHin: 120,
+        upperLenIn: 120, upperMaxHin: 102, lowerMaxHin: 120,
+        maxWeight: 48000
+      }
+    };
+    const VEHICLE_ORDER = ['sprinter', 'box26', 'van53', 'flatbed', 'stepdeck'];
+
+    const DEFAULT_STATE = {
+      activeTab: 2,
+      editingLoadId: null,
+      settings: {
+        shiftStart: '15:00',
+        shiftEnd: '00:00',
+        targetLoads: 25,
+        loadsCovered: 14,
+        clock24h: true
+      },
+      vetting: {
+        mc: 'MC 1492044',
+        driver: 'Marcus Vance',
+        cell: '(214) 555-0184',
+        equipment: 'Trk 412 / Trl 5304',
+        vin: '1FVACWDC2JD841029',
+        eta: 'Today 16:30',
+        status: 'Empty & Ready',
+        emptyDetails: '',
+        checks: [true, true, true],
+        notes: 'Driver Marcus Vance confirmed on-site at 14:30. Cell verified. Deliver before 08:00 tomorrow.'
+      },
+      bookedLoads: [],
+      quickLogs: [],
+      cargo: {
+        eq: 'van53',
+        nonStackable: true,
+        rotateCargo90: false,
+        rows: [
+          { l: 48, w: 40, h: 60, dimUnit: 'in', qty: 12, weight: 1000, wtUnit: 'lbs' },
+          { l: 96, w: 48, h: 48, dimUnit: 'in', qty: 4,  weight: 1800, wtUnit: 'lbs' },
+          { l: 60, w: 42, h: 72, dimUnit: 'in', qty: 6,  weight: 760,  wtUnit: 'lbs' }
+        ]
+      }
+    };
+
+    let state = loadState();
+    let lastPackMetrics = null;
+
+    // 3D Camera State
+    let camYaw = 28;
+    let camPitch = 26;
+    let camZoom = 1.0;
+    let isTopDown = false;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const mergedCargo = { ...DEFAULT_STATE.cargo, ...(parsed.cargo || {}) };
+          if (!Array.isArray(mergedCargo.rows) || mergedCargo.rows.length === 0) {
+            mergedCargo.rows = JSON.parse(JSON.stringify(DEFAULT_STATE.cargo.rows));
+          }
+          if (!EQUIPMENT[mergedCargo.eq]) mergedCargo.eq = 'van53';
+          const validTab = [1, 2, 3, 4, 5].includes(parsed.activeTab) ? parsed.activeTab : 2;
+          return {
+            activeTab: validTab,
+            editingLoadId: parsed.editingLoadId || null,
+            settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+            vetting: { ...DEFAULT_STATE.vetting, ...(parsed.vetting || {}) },
+            bookedLoads: Array.isArray(parsed.bookedLoads) ? parsed.bookedLoads : [],
+            quickLogs: Array.isArray(parsed.quickLogs) ? parsed.quickLogs : [],
+            cargo: mergedCargo
+          };
+        }
+      } catch (e) {
+        console.error('State load error:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('State save error:', e);
+      }
+    }
+
+    /* =========================================================
+       NAVIGATION & SHORTCUTS
+       ========================================================= */
+    let lastNonReportTab = 2;
+
+    function toggleReportsView() {
+      if (state.activeTab === 4) {
+        switchTab(lastNonReportTab || 2);
+      } else {
+        switchTab(4);
+      }
+    }
+
+    function switchTab(num) {
+      if (num !== 4) lastNonReportTab = num;
+      state.activeTab = num;
+      for (let i = 1; i <= 5; i++) {
+        const panel = document.getElementById(`tab-panel-${i}`);
+        const btn = document.getElementById(`tab-btn-${i}`);
+        if (!panel || !btn) continue;
+        if (i === num) {
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+          if (i === 4) {
+            btn.className = 'px-3 py-1 rounded-[2px] bg-white text-black border border-white text-xs font-bold flex items-center gap-1.5 transition';
+          } else {
+            btn.classList.add('active');
+          }
+        } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+          if (i === 4) {
+            btn.className = 'desk-btn px-3 py-1 text-xs font-medium flex items-center gap-1.5';
+          } else {
+            btn.classList.remove('active');
+          }
+        }
+      }
+      if (num === 2) {
+        requestAnimationFrame(() => drawVisualizers());
+      } else if (num === 3) {
+        renderBookedLoads();
+      } else if (num === 4) {
+        requestAnimationFrame(() => renderReports());
+      } else if (num === 5) {
+        requestAnimationFrame(() => {
+          initUSMap();
+          renderUSTimezonesTab();
+        });
+      }
+      saveState();
+    }
+
+    function resetActiveTab() {
+      if (state.activeTab === 1) clearResetLoad();
+      else if (state.activeTab === 2) resetCargoRows();
+      else if (state.activeTab === 3) {
+        document.getElementById('booked-search').value = '';
+        renderBookedLoads();
+        showToast('Search filter cleared');
+      } else if (state.activeTab === 4) {
+        reportMode = 'monthly';
+        reportPeriodKey = null;
+        renderReports();
+        showToast('Report view reset to current month');
+      } else if (state.activeTab === 5) {
+        activeZoneFilter = null;
+        pinnedStateFips = null;
+        hoveredStateFips = null;
+        const inp = document.getElementById('tz-state-search');
+        if (inp) inp.value = '';
+        updateMapHighlights();
+        renderStateInspector();
+        renderUSTimezonesTab();
+        showToast('US Time Zone map filters cleared');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const m = document.getElementById('settings-modal');
+        if (!m.classList.contains('hidden')) closeSettingsModal();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        const activeTag = (document.activeElement && document.activeElement.tagName) || '';
+        const hasSelection = window.getSelection && window.getSelection().toString().length > 0;
+        if (!hasSelection && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+          e.preventDefault();
+          if (state.activeTab === 2) copyTemplate('fit-report-box');
+          else copyTemplate('tpl-tms');
+        }
+      }
+    });
+
+    /* =========================================================
+       SHIFT TELEMETRY & SETTINGS MODAL
+       ========================================================= */
+    function parseTimeToMins(tStr) {
+      const parts = (tStr || '00:00').split(':');
+      return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+    }
+
+    function computePacing(startStr, endStr, target, covered) {
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const startM = parseTimeToMins(startStr);
+      let endM = parseTimeToMins(endStr);
+      if (endM <= startM) endM += 1440;
+
+      let adjNow = nowMins;
+      if (adjNow < startM && endM > 1440) adjNow += 1440;
+
+      const totalDur = Math.max(60, endM - startM);
+      const elapsed = Math.min(totalDur, Math.max(0, adjNow - startM));
+      const remMins = Math.max(0, totalDur - elapsed);
+      const remH = Math.floor(remMins / 60);
+      const remM = remMins % 60;
+      let remStr = 'Shift ended';
+      if (remH > 0 && remM > 0) remStr = `${remH}h ${remM}m left`;
+      else if (remH > 0) remStr = `${remH}h left`;
+      else if (remM > 0) remStr = `${remM}m left`;
+
+      const expected = (elapsed / totalDur) * Math.max(1, target);
+      const diff = Math.round(covered - expected);
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+
+      // Charleston, SC (America/New_York) live time
+      let chsStr = '--:--';
+      let chsAbbr = 'ET';
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/New_York',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+          timeZoneName: 'short'
+        }).formatToParts(now);
+        const ch = parts.find((p) => p.type === 'hour')?.value || '00';
+        const cm = parts.find((p) => p.type === 'minute')?.value || '00';
+        chsAbbr = parts.find((p) => p.type === 'timeZoneName')?.value || 'ET';
+        chsStr = `${ch}:${cm}`;
+      } catch (e) {}
+
+      return {
+        diff,
+        str: diff >= 0 ? `+${diff} Ahead` : `${diff} Behind`,
+        color: diff >= 0 ? 'text-emerald-400' : 'text-amber-400',
+        timeStr: `${hh}:${mm}`,
+        chsStr,
+        chsAbbr,
+        remStr
+      };
+    }
+
+    function updateGlobalHeader() {
+      const s = state.settings;
+      const covered = Math.max(0, Number(s.loadsCovered) || 0);
+      const target = Math.max(1, Number(s.targetLoads) || 25);
+      const pct = Math.min(100, Math.round((covered / target) * 100));
+      const pace = computePacing(s.shiftStart, s.shiftEnd, target, covered);
+
+      document.getElementById('globalShiftTelemetry').innerHTML = `
+        <span class="inline-flex items-center gap-1.5">
+          <span>Shift: <strong class="text-white">${covered} / ${target} Loads Covered (${pct}%)</strong></span>
+          <button onclick="incrementLoads(1)" title="Add 1 Covered Load" class="desk-btn px-1.5 py-0.5 text-[10px] font-bold text-indigo-300">+1</button>
+          <button onclick="resetDailyLoads()" title="Reset Daily Covered Loads to 0" class="desk-btn px-1.5 py-0.5 text-[10px] font-semibold text-red-400 hover:border-red-500/50">Reset Loads</button>
+        </span>
+        <span class="text-[#364061]">|</span>
+        <span>Pacing: <strong class="${pace.color}">${pace.str}</strong></span>
+        <span class="text-[#364061]">|</span>
+        <span>Local: <strong class="text-white">${pace.timeStr}</strong></span>
+        <span class="text-[#364061]">•</span>
+        <span>Charleston, SC: <strong class="text-white">${pace.chsStr}</strong> <span class="text-[#71717a]">${pace.chsAbbr}</span></span>
+        <span class="text-[#364061]">|</span>
+        <span class="text-[#d4d4d8] font-medium">${pace.remStr}</span>
+      `;
+    }
+
+    function incrementLoads(delta) {
+      state.settings.loadsCovered = Math.max(0, (Number(state.settings.loadsCovered) || 0) + delta);
+      if (delta > 0) {
+        const nowTs = Date.now();
+        for (let i = 0; i < delta; i++) {
+          state.quickLogs.push({
+            id: 'ql_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
+            createdAt: nowTs
+          });
+        }
+      }
+      updateGlobalHeader();
+      if (state.activeTab === 4) renderReports();
+      saveState();
+      showToast(`Loads covered: ${state.settings.loadsCovered} / ${state.settings.targetLoads}`);
+    }
+
+    function resetDailyLoads() {
+      state.settings.loadsCovered = 0;
+      updateGlobalHeader();
+      saveState();
+      showToast('Daily covered loads reset to 0');
+    }
+
+    function openSettingsModal() {
+      const s = state.settings;
+      document.getElementById('set-start').value = s.shiftStart;
+      document.getElementById('set-end').value = s.shiftEnd;
+      document.getElementById('set-target').value = s.targetLoads;
+      document.getElementById('set-covered').value = s.loadsCovered;
+      updateModalPacingPreview();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function applyShiftPreset(start, end) {
+      document.getElementById('set-start').value = start;
+      document.getElementById('set-end').value = end;
+      updateModalPacingPreview();
+    }
+
+    function stepModalLoads(delta) {
+      const el = document.getElementById('set-covered');
+      el.value = Math.max(0, (parseInt(el.value, 10) || 0) + delta);
+      updateModalPacingPreview();
+    }
+
+    function resetCounterInModal() {
+      document.getElementById('set-covered').value = 0;
+      updateModalPacingPreview();
+    }
+
+    function updateModalPacingPreview() {
+      const start = document.getElementById('set-start').value || '15:00';
+      const end = document.getElementById('set-end').value || '00:00';
+      const target = Math.max(1, parseInt(document.getElementById('set-target').value, 10) || 25);
+      const covered = Math.max(0, parseInt(document.getElementById('set-covered').value, 10) || 0);
+      const pace = computePacing(start, end, target, covered);
+      const pct = Math.min(100, Math.round((covered / target) * 100));
+      document.getElementById('modal-pacing-preview').innerHTML =
+        `Pacing: <strong class="${pace.color}">${pace.str}</strong> &nbsp;|&nbsp; Progress: <strong class="text-white">${covered}/${target} (${pct}%)</strong>`;
+    }
+
+    function saveSettingsModal() {
+      const oldCovered = Math.max(0, Number(state.settings.loadsCovered) || 0);
+      const newCovered = Math.max(0, parseInt(document.getElementById('set-covered').value, 10) || 0);
+      const diff = newCovered - oldCovered;
+
+      if (diff > 0) {
+        const nowTs = Date.now();
+        for (let i = 0; i < diff; i++) {
+          state.quickLogs.push({
+            id: 'ql_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
+            createdAt: nowTs
+          });
+        }
+      } else if (diff < 0) {
+        // Remove up to |diff| quick logs from today if user lowered the counter to fix a misclick
+        const today = new Date();
+        let toRemove = Math.abs(diff);
+        for (let i = state.quickLogs.length - 1; i >= 0 && toRemove > 0; i--) {
+          const d = new Date(state.quickLogs[i].createdAt);
+          if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()) {
+            state.quickLogs.splice(i, 1);
+            toRemove--;
+          }
+        }
+      }
+
+      state.settings.shiftStart = document.getElementById('set-start').value || '15:00';
+      state.settings.shiftEnd = document.getElementById('set-end').value || '00:00';
+      state.settings.targetLoads = Math.max(1, parseInt(document.getElementById('set-target').value, 10) || 25);
+      state.settings.loadsCovered = newCovered;
+      closeSettingsModal();
+      updateGlobalHeader();
+      if (state.activeTab === 4) renderReports();
+      saveState();
+      showToast('Shift & target settings saved');
+    }
+
+    /* =========================================================
+       TAB 5: US TIME ZONES & INTERACTIVE US MAP
+       ========================================================= */
+    const US_TIMEZONES = [
+      { id: 'ET',  name: 'Eastern',  tz: 'America/New_York',    fill: '#3a3a42', stroke: '#71717a', accent: '#e4e4e7' },
+      { id: 'CT',  name: 'Central',  tz: 'America/Chicago',     fill: '#2b3444', stroke: '#64748b', accent: '#cbd5e1' },
+      { id: 'MT',  name: 'Mountain', tz: 'America/Denver',      fill: '#3b3228', stroke: '#a18868', accent: '#fcd34d' },
+      { id: 'PT',  name: 'Pacific',  tz: 'America/Los_Angeles', fill: '#223332', stroke: '#527a76', accent: '#5eead4' },
+      { id: 'AKT', name: 'Alaska',   tz: 'America/Anchorage',   fill: '#2c2638', stroke: '#7c6f9c', accent: '#c4b5fd' },
+      { id: 'HST', name: 'Hawaii',   tz: 'Pacific/Honolulu',    fill: '#2b2430', stroke: '#86698f', accent: '#f0abfc' }
+    ];
+
+    const TZ_BY_ID = Object.fromEntries(US_TIMEZONES.map((z) => [z.id, z]));
+
+    // All 50 US States + DC keyed by 2-digit FIPS code
+    const US_STATES_BY_FIPS = {
+      '01': { abbr: 'AL', name: 'Alabama',        zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Birmingham, Mobile, Huntsville' },
+      '02': { abbr: 'AK', name: 'Alaska',         zone: 'AKT', tz: 'America/Anchorage',  split: 'Aleutian Islands observe Hawaii-Aleutian (HST)', hubs: 'Anchorage, Fairbanks' },
+      '04': { abbr: 'AZ', name: 'Arizona',        zone: 'MT', tz: 'America/Phoenix',     split: 'No DST (stays MST year-round; Navajo Nation observes DST)', hubs: 'Phoenix, Tucson, Nogales' },
+      '05': { abbr: 'AR', name: 'Arkansas',       zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Little Rock, West Memphis, Bentonville' },
+      '06': { abbr: 'CA', name: 'California',     zone: 'PT', tz: 'America/Los_Angeles', split: null, hubs: 'Los Angeles, Inland Empire, Oakland, Fresno' },
+      '08': { abbr: 'CO', name: 'Colorado',       zone: 'MT', tz: 'America/Denver',      split: null, hubs: 'Denver, Colorado Springs, Pueblo' },
+      '09': { abbr: 'CT', name: 'Connecticut',    zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Hartford, New Haven, Bridgeport' },
+      '10': { abbr: 'DE', name: 'Delaware',       zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Wilmington, Dover' },
+      '11': { abbr: 'DC', name: 'Washington D.C.',zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'DC Metro Beltway' },
+      '12': { abbr: 'FL', name: 'Florida',        zone: 'ET', tz: 'America/New_York',    split: 'Central Time (CT) in western Panhandle (Pensacola)', secondTz: 'America/Chicago', hubs: 'Jacksonville, Miami, Tampa, Orlando' },
+      '13': { abbr: 'GA', name: 'Georgia',        zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Atlanta, Savannah, Macon' },
+      '15': { abbr: 'HI', name: 'Hawaii',         zone: 'HST', tz: 'Pacific/Honolulu',   split: 'No DST (HST year-round)', hubs: 'Honolulu, Hilo' },
+      '16': { abbr: 'ID', name: 'Idaho',          zone: 'MT', tz: 'America/Boise',       split: 'Pacific Time (PT) in northern panhandle (Coeur d\'Alene)', secondTz: 'America/Los_Angeles', hubs: 'Boise, Twin Falls, Idaho Falls' },
+      '17': { abbr: 'IL', name: 'Illinois',       zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Chicago, Joliet, Rockford, Peoria' },
+      '18': { abbr: 'IN', name: 'Indiana',        zone: 'ET', tz: 'America/Indiana/Indianapolis', split: 'Central Time (CT) in NW (Gary) & SW (Evansville)', secondTz: 'America/Chicago', hubs: 'Indianapolis, Gary, Fort Wayne' },
+      '19': { abbr: 'IA', name: 'Iowa',           zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Des Moines, Davenport, Cedar Rapids' },
+      '20': { abbr: 'KS', name: 'Kansas',         zone: 'CT', tz: 'America/Chicago',     split: 'Mountain Time (MT) in 4 western border counties', secondTz: 'America/Denver', hubs: 'Kansas City, Wichita, Topeka' },
+      '21': { abbr: 'KY', name: 'Kentucky',       zone: 'ET', tz: 'America/New_York',    split: 'Central Time (CT) in western half (Bowling Green, Paducah)', secondTz: 'America/Chicago', hubs: 'Louisville, Lexington, Bowling Green' },
+      '22': { abbr: 'LA', name: 'Louisiana',      zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'New Orleans, Baton Rouge, Shreveport' },
+      '23': { abbr: 'ME', name: 'Maine',          zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Portland, Bangor' },
+      '24': { abbr: 'MD', name: 'Maryland',       zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Baltimore, Hagerstown' },
+      '25': { abbr: 'MA', name: 'Massachusetts',  zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Boston, Worcester, Springfield' },
+      '26': { abbr: 'MI', name: 'Michigan',       zone: 'ET', tz: 'America/Detroit',     split: 'Central Time (CT) in 4 Upper Peninsula counties bordering WI', secondTz: 'America/Chicago', hubs: 'Detroit, Grand Rapids, Flint' },
+      '27': { abbr: 'MN', name: 'Minnesota',      zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Minneapolis, St. Paul, Duluth' },
+      '28': { abbr: 'MS', name: 'Mississippi',    zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Jackson, Olive Branch, Gulfport' },
+      '29': { abbr: 'MO', name: 'Missouri',       zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'St. Louis, Kansas City, Springfield' },
+      '30': { abbr: 'MT', name: 'Montana',        zone: 'MT', tz: 'America/Denver',      split: null, hubs: 'Billings, Missoula, Bozeman' },
+      '31': { abbr: 'NE', name: 'Nebraska',       zone: 'CT', tz: 'America/Chicago',     split: 'Mountain Time (MT) in western panhandle (Scottsbluff)', secondTz: 'America/Denver', hubs: 'Omaha, Lincoln, Grand Island' },
+      '32': { abbr: 'NV', name: 'Nevada',         zone: 'PT', tz: 'America/Los_Angeles', split: 'Mountain Time (MT) in West Wendover (UT border)', secondTz: 'America/Denver', hubs: 'Las Vegas, Reno, Sparks' },
+      '33': { abbr: 'NH', name: 'New Hampshire',  zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Manchester, Nashua' },
+      '34': { abbr: 'NJ', name: 'New Jersey',     zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Newark, Elizabeth, Edison, Camden' },
+      '35': { abbr: 'NM', name: 'New Mexico',     zone: 'MT', tz: 'America/Denver',      split: null, hubs: 'Albuquerque, Las Cruces, Santa Fe' },
+      '36': { abbr: 'NY', name: 'New York',       zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'New York City, Buffalo, Albany, Syracuse' },
+      '37': { abbr: 'NC', name: 'North Carolina', zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Charlotte, Raleigh, Greensboro' },
+      '38': { abbr: 'ND', name: 'North Dakota',   zone: 'CT', tz: 'America/Chicago',     split: 'Mountain Time (MT) in southwestern corner (Dickinson)', secondTz: 'America/Denver', hubs: 'Fargo, Bismarck, Grand Forks' },
+      '39': { abbr: 'OH', name: 'Ohio',           zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Columbus, Cincinnati, Cleveland, Toledo' },
+      '40': { abbr: 'OK', name: 'Oklahoma',       zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Oklahoma City, Tulsa' },
+      '41': { abbr: 'OR', name: 'Oregon',         zone: 'PT', tz: 'America/Los_Angeles', split: 'Mountain Time (MT) in Malheur County (Ontario)', secondTz: 'America/Boise', hubs: 'Portland, Eugene, Medford' },
+      '42': { abbr: 'PA', name: 'Pennsylvania',   zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Allentown, Harrisburg, Philadelphia, Pittsburgh' },
+      '44': { abbr: 'RI', name: 'Rhode Island',   zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Providence, Warwick' },
+      '45': { abbr: 'SC', name: 'South Carolina', zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Charleston, Greenville, Columbia' },
+      '46': { abbr: 'SD', name: 'South Dakota',   zone: 'CT', tz: 'America/Chicago',     split: 'Mountain Time (MT) in western half (Rapid City)', secondTz: 'America/Denver', hubs: 'Sioux Falls, Rapid City' },
+      '47': { abbr: 'TN', name: 'Tennessee',      zone: 'CT', tz: 'America/Chicago',     split: 'Eastern Time (ET) in eastern third (Knoxville, Chattanooga)', secondTz: 'America/New_York', hubs: 'Memphis, Nashville, Knoxville' },
+      '48': { abbr: 'TX', name: 'Texas',          zone: 'CT', tz: 'America/Chicago',     split: 'Mountain Time (MT) in El Paso & Hudspeth County', secondTz: 'America/Denver', hubs: 'Dallas-Fort Worth, Houston, Laredo, El Paso' },
+      '49': { abbr: 'UT', name: 'Utah',           zone: 'MT', tz: 'America/Denver',      split: null, hubs: 'Salt Lake City, Ogden, Provo' },
+      '50': { abbr: 'VT', name: 'Vermont',        zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Burlington, Rutland' },
+      '51': { abbr: 'VA', name: 'Virginia',       zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Richmond, Norfolk, Roanoke' },
+      '53': { abbr: 'WA', name: 'Washington',     zone: 'PT', tz: 'America/Los_Angeles', split: null, hubs: 'Seattle, Tacoma, Spokane' },
+      '54': { abbr: 'WV', name: 'West Virginia',  zone: 'ET', tz: 'America/New_York',    split: null, hubs: 'Charleston, Martinsburg' },
+      '55': { abbr: 'WI', name: 'Wisconsin',      zone: 'CT', tz: 'America/Chicago',     split: null, hubs: 'Milwaukee, Green Bay, Madison' },
+      '56': { abbr: 'WY', name: 'Wyoming',        zone: 'MT', tz: 'America/Denver',      split: null, hubs: 'Cheyenne, Casper' }
+    };
+
+    let usMapInitialized = false;
+    let hoveredStateFips = null;
+    let pinnedStateFips = null;
+    let activeZoneFilter = null;
+    let stateSearchQuery = '';
+
+    function formatLiveTimeInZone(ianaTz, includeSeconds = false) {
+      const use24 = state.settings.clock24h !== false;
+      const now = new Date();
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: ianaTz,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: includeSeconds ? '2-digit' : undefined,
+          hour12: !use24,
+          timeZoneName: 'short'
+        }).formatToParts(now);
+
+        const hr = parts.find((p) => p.type === 'hour')?.value || '00';
+        const mn = parts.find((p) => p.type === 'minute')?.value || '00';
+        const sc = parts.find((p) => p.type === 'second')?.value || '00';
+        const dp = parts.find((p) => p.type === 'dayPeriod')?.value || '';
+        const abbr = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+        const clock = includeSeconds
+          ? (use24 ? `${hr}:${mn}:${sc}` : `${hr}:${mn}:${sc} ${dp}`)
+          : (use24 ? `${hr}:${mn}` : `${hr}:${mn} ${dp}`);
+        return { clock, abbr };
+      } catch (e) {
+        return { clock: '--:--', abbr: '' };
+      }
+    }
+
+    function toggleClockFormat() {
+      state.settings.clock24h = !state.settings.clock24h;
+      renderUSTimezonesTab();
+      renderStateInspector();
+      saveState();
+    }
+
+    function copyTimezoneStamp(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied: ${text}`);
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function setZoneFilter(zoneId) {
+      activeZoneFilter = (activeZoneFilter === zoneId) ? null : zoneId;
+      updateMapHighlights();
+      renderUSTimezonesTab();
+    }
+
+    function onStateSearchInput(val) {
+      stateSearchQuery = (val || '').trim().toLowerCase();
+      if (stateSearchQuery) {
+        const matchEntry = Object.entries(US_STATES_BY_FIPS).find(([fips, info]) =>
+          info.abbr.toLowerCase() === stateSearchQuery ||
+          info.name.toLowerCase().includes(stateSearchQuery) ||
+          info.hubs.toLowerCase().includes(stateSearchQuery)
+        );
+        if (matchEntry) {
+          pinnedStateFips = matchEntry[0];
+          renderStateInspector();
+        }
+      }
+      updateMapHighlights();
+    }
+
+    function renderUSTimezonesTab() {
+      const cardsWrap = document.getElementById('us-tz-cards');
+      const filterList = document.getElementById('tz-zone-filter-list');
+      if (!cardsWrap) return;
+
+      const use24 = state.settings.clock24h !== false;
+      const fmtBtn = document.getElementById('btn-clock-format');
+      if (fmtBtn) fmtBtn.textContent = use24 ? '24H Format' : '12H Format';
+
+      cardsWrap.innerHTML = US_TIMEZONES.map((z) => {
+        const { clock, abbr } = formatLiveTimeInZone(z.tz, true);
+        const shortClock = formatLiveTimeInZone(z.tz, false).clock;
+        const copyVal = `${shortClock} ${abbr || z.id}`;
+        const isActive = activeZoneFilter === z.id;
+        return `
+          <button onclick="setZoneFilter('${z.id}'); copyTimezoneStamp('${copyVal}')" class="desk-panel p-2.5 text-left flex flex-col gap-1 transition cursor-pointer ${isActive ? 'border-white bg-[#17171c]' : 'hover:border-[#52525b]'}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#a1a1aa]">${z.name}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-[2px] bg-[#18181c] border border-[#2e2e34] text-white">${abbr || z.id}</span>
+            </div>
+            <div class="text-lg font-bold text-white tracking-tight leading-tight">${clock}</div>
+            <div class="text-[10px] text-[#71717a]">Click to filter &amp; copy</div>
+          </button>
+        `;
+      }).join('');
+
+      const clearBtn = document.getElementById('btn-clear-zone-filter');
+      if (clearBtn) {
+        if (activeZoneFilter) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+
+      if (filterList) {
+        filterList.innerHTML = US_TIMEZONES.map((z) => {
+          const { clock, abbr } = formatLiveTimeInZone(z.tz, false);
+          const count = Object.values(US_STATES_BY_FIPS).filter((s) => s.zone === z.id).length;
+          const isActive = activeZoneFilter === z.id;
+          return `
+            <button onclick="setZoneFilter('${z.id}')" class="w-full px-2.5 py-1.5 rounded-[2px] border text-left flex items-center justify-between text-xs transition ${isActive ? 'border-white bg-[#1a1a20] text-white' : 'border-[#202024] bg-[#08080a] text-[#d4d4d8] hover:border-[#3f3f46]'}">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-[1px] inline-block shrink-0" style="background:${z.fill};border:1px solid ${z.stroke}"></span>
+                <span class="font-semibold">${z.name} (${abbr || z.id})</span>
+              </span>
+              <span class="text-[11px] text-[#a1a1aa]">${clock} &nbsp;•&nbsp; ${count} st</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (hoveredStateFips || pinnedStateFips) {
+        renderStateInspector();
+      }
+    }
+
+    function renderStateInspector() {
+      const box = document.getElementById('tz-state-inspector');
+      const badge = document.getElementById('tz-inspector-badge');
+      if (!box) return;
+
+      const fips = hoveredStateFips || pinnedStateFips;
+      const info = fips ? US_STATES_BY_FIPS[fips] : null;
+
+      if (!info) {
+        if (badge) badge.textContent = 'Hover a state';
+        box.innerHTML = `
+          <div class="text-xs font-semibold text-white">No State Selected</div>
+          <div class="text-[11px] text-[#a1a1aa] leading-relaxed">
+            Move your cursor over any state on the US map to see its live local time, primary time zone, split-zone boundaries, and major freight hubs.
+          </div>
+        `;
+        return;
+      }
+
+      const zMeta = TZ_BY_ID[info.zone] || US_TIMEZONES[0];
+      const live = formatLiveTimeInZone(info.tz, true);
+      const shortLive = formatLiveTimeInZone(info.tz, false);
+      const copyStr = `${info.name} (${info.abbr}): ${shortLive.clock} ${live.abbr || info.zone}`;
+
+      let splitHtml = '';
+      if (info.split) {
+        let secondTimeHtml = '';
+        if (info.secondTz) {
+          const sec = formatLiveTimeInZone(info.secondTz, false);
+          secondTimeHtml = `<div class="mt-1 text-[11px] font-semibold text-amber-300">Secondary Zone Live: ${sec.clock} ${sec.abbr}</div>`;
+        }
+        splitHtml = `
+          <div class="p-2 rounded-[2px] bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 leading-snug">
+            <strong class="uppercase text-[10px] tracking-wider text-amber-300 block mb-0.5">Split / DST Note</strong>
+            ${escapeHtml(info.split)}
+            ${secondTimeHtml}
+          </div>
+        `;
+      }
+
+      if (badge) badge.textContent = hoveredStateFips ? 'Hovering' : 'Pinned';
+
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-base font-bold text-white leading-tight">${escapeHtml(info.name)} <span class="text-[#71717a] font-semibold">(${info.abbr})</span></div>
+            <div class="text-[11px] text-[#a1a1aa] mt-0.5">${zMeta.name} Time (${live.abbr || info.zone})</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-[2px] text-[11px] font-bold bg-[#18181c] border border-[#3a3a42] text-white">${live.abbr || info.zone}</span>
+        </div>
+
+        <div class="py-2 border-y border-[#1f1f24] flex items-baseline justify-between">
+          <span class="text-2xl font-bold text-white tracking-tight">${live.clock}</span>
+          <button onclick="copyTimezoneStamp('${escapeHtml(copyStr)}')" class="desk-btn px-2.5 py-1 text-[11px] font-semibold">Copy Time</button>
+        </div>
+
+        ${splitHtml}
+
+        <div class="text-[11px] text-[#a1a1aa]">
+          <span class="text-[#71717a] uppercase text-[10px] font-semibold block mb-0.5">Major Freight Hubs</span>
+          <span class="text-[#e4e4e7]">${escapeHtml(info.hubs)}</span>
+        </div>
+      `;
+    }
+
+    function showMapTooltip(event, fips) {
+      const tip = document.getElementById('us-map-tooltip');
+      const info = US_STATES_BY_FIPS[fips];
+      if (!tip || !info) return;
+
+      const zMeta = TZ_BY_ID[info.zone] || US_TIMEZONES[0];
+      const live = formatLiveTimeInZone(info.tz, false);
+      let splitLine = '';
+      if (info.split) {
+        const secStr = info.secondTz ? ` (${formatLiveTimeInZone(info.secondTz, false).clock} ${formatLiveTimeInZone(info.secondTz, false).abbr})` : '';
+        splitLine = `<div class="mt-1 pt-1 border-t border-[#242428] text-[10px] text-amber-300 leading-snug">${escapeHtml(info.split)}${secStr}</div>`;
+      }
+
+      tip.innerHTML = `
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs font-bold text-white">${escapeHtml(info.name)} (${info.abbr})</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-[2px] bg-[#1a1a20] border border-[#3a3a42] text-white">${live.abbr || info.zone}</span>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between gap-3">
+          <span class="text-[11px] text-[#a1a1aa]">${zMeta.name} Time</span>
+          <span class="text-sm font-bold text-emerald-400">${live.clock}</span>
+        </div>
+        ${splitLine}
+      `;
+
+      tip.classList.remove('hidden');
+      positionMapTooltip(event);
+    }
+
+    function positionMapTooltip(event) {
+      const tip = document.getElementById('us-map-tooltip');
+      if (!tip || tip.classList.contains('hidden')) return;
+      const pad = 14;
+      const tw = tip.offsetWidth || 220;
+      const th = tip.offsetHeight || 72;
+      let left = event.clientX + pad;
+      let top = event.clientY + pad;
+      if (left + tw > window.innerWidth - 12) left = event.clientX - tw - pad;
+      if (top + th > window.innerHeight - 12) top = event.clientY - th - pad;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function hideMapTooltip() {
+      const tip = document.getElementById('us-map-tooltip');
+      if (tip) tip.classList.add('hidden');
+    }
+
+    function updateMapHighlights() {
+      const svg = document.getElementById('us-map-svg');
+      if (!svg) return;
+      const q = stateSearchQuery;
+      svg.querySelectorAll('.us-state').forEach((el) => {
+        const fips = el.getAttribute('data-fips');
+        const info = US_STATES_BY_FIPS[fips];
+        if (!info) return;
+        const zMeta = TZ_BY_ID[info.zone] || US_TIMEZONES[0];
+
+        const matchesZone = !activeZoneFilter || info.zone === activeZoneFilter;
+        const matchesSearch = !q ||
+          info.abbr.toLowerCase().includes(q) ||
+          info.name.toLowerCase().includes(q) ||
+          info.hubs.toLowerCase().includes(q);
+
+        el.style.opacity = (matchesZone && matchesSearch) ? '1' : '0.18';
+        el.setAttribute('fill', zMeta.fill);
+        el.setAttribute('stroke', zMeta.stroke);
+
+        if (pinnedStateFips === fips) el.classList.add('pinned');
+        else el.classList.remove('pinned');
+      });
+    }
+
+    async function initUSMap() {
+      if (usMapInitialized) return;
+      const container = document.getElementById('us-map-container');
+      const loading = document.getElementById('us-map-loading');
+      if (!container) return;
+
+      usMapInitialized = true;
+      renderStateInspector();
+
+      if (typeof d3 === 'undefined' || typeof topojson === 'undefined') {
+        renderFallbackUSTileMap(container, loading);
+        return;
+      }
+
+      try {
+        const res = await fetch('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json');
+        if (!res.ok) throw new Error('Map topology fetch failed');
+        const us = await res.json();
+
+        const states = topojson.feature(us, us.objects.states).features;
+        const width = 975;
+        const height = 610;
+
+        const projection = d3.geoAlbersUsa().scale(1280).translate([width / 2, height / 2]);
+        const path = d3.geoPath().projection(projection);
+
+        if (loading) loading.remove();
+
+        const svg = d3.select(container)
+          .append('svg')
+          .attr('id', 'us-map-svg')
+          .attr('viewBox', `0 0 ${width} ${height}`)
+          .attr('class', 'w-full h-auto max-h-[460px] select-none');
+
+        const g = svg.append('g');
+
+        g.selectAll('path')
+          .data(states)
+          .enter()
+          .append('path')
+          .attr('d', path)
+          .attr('class', 'us-state')
+          .attr('data-fips', (d) => String(d.id).padStart(2, '0'))
+          .attr('fill', (d) => {
+            const info = US_STATES_BY_FIPS[String(d.id).padStart(2, '0')];
+            return info ? (TZ_BY_ID[info.zone]?.fill || '#27272a') : '#18181b';
+          })
+          .attr('stroke', (d) => {
+            const info = US_STATES_BY_FIPS[String(d.id).padStart(2, '0')];
+            return info ? (TZ_BY_ID[info.zone]?.stroke || '#52525b') : '#27272a';
+          })
+          .attr('stroke-width', 0.9)
+          .on('mouseenter', function (event, d) {
+            const fips = String(d.id).padStart(2, '0');
+            hoveredStateFips = fips;
+            showMapTooltip(event, fips);
+            renderStateInspector();
+          })
+          .on('mousemove', function (event) {
+            positionMapTooltip(event);
+          })
+          .on('mouseleave', function () {
+            hoveredStateFips = null;
+            hideMapTooltip();
+            renderStateInspector();
+          })
+          .on('click', function (event, d) {
+            const fips = String(d.id).padStart(2, '0');
+            const info = US_STATES_BY_FIPS[fips];
+            if (!info) return;
+            pinnedStateFips = fips;
+            updateMapHighlights();
+            renderStateInspector();
+            const live = formatLiveTimeInZone(info.tz, false);
+            copyTimezoneStamp(`${info.name} (${info.abbr}): ${live.clock} ${live.abbr || info.zone}`);
+          });
+
+        // Subtle 2-letter state labels on larger states
+        g.selectAll('text')
+          .data(states)
+          .enter()
+          .append('text')
+          .attr('transform', (d) => {
+            const c = path.centroid(d);
+            return (isNaN(c[0]) || isNaN(c[1])) ? 'translate(-999,-999)' : `translate(${c[0]},${c[1]})`;
+          })
+          .attr('text-anchor', 'middle')
+          .attr('dy', '0.35em')
+          .attr('pointer-events', 'none')
+          .attr('fill', '#e4e4e7')
+          .attr('font-size', '10px')
+          .attr('font-weight', '600')
+          .attr('opacity', '0.85')
+          .text((d) => {
+            const fips = String(d.id).padStart(2, '0');
+            const skipSmall = ['10', '11', '44', '09', '24', '34', '25', '33', '50'];
+            if (skipSmall.includes(fips)) return '';
+            return US_STATES_BY_FIPS[fips]?.abbr || '';
+          });
+
+        updateMapHighlights();
+      } catch (err) {
+        renderFallbackUSTileMap(container, loading);
+      }
+    }
+
+    // Offline Fallback US State Grid Map (keeps hover & click 100% functional even without internet)
+    function renderFallbackUSTileMap(container, loading) {
+      if (loading) loading.remove();
+      const layout = [
+        ['02',0,0],['23',10,0],
+        ['53',0,1],['30',2,1],['38',3,1],['27',4,1],['55',5,1],['26',7,1],['50',9,1],['33',10,1],
+        ['41',0,2],['16',1,2],['56',2,2],['46',3,2],['19',4,2],['17',5,2],['18',6,2],['39',7,2],['42',8,2],['36',9,2],['25',10,2],
+        ['06',0,3],['32',1,3],['49',2,3],['08',3,3],['31',4,3],['29',5,3],['21',6,3],['54',7,3],['51',8,3],['24',9,3],['34',10,3],['09',11,3],
+        ['04',1,4],['35',2,4],['20',3,4],['05',4,4],['47',5,4],['37',6,4],['45',7,4],['10',8,4],['11',9,4],['44',10,4],
+        ['40',3,5],['22',4,5],['28',5,5],['01',6,5],['13',7,5],
+        ['15',0,6],['48',3,6],['12',8,6]
+      ];
+      const cell = 56, gap = 4;
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('id', 'us-map-svg');
+      svg.setAttribute('viewBox', `0 0 ${12 * (cell + gap)} ${7 * (cell + gap)}`);
+      svg.setAttribute('class', 'w-full h-auto max-h-[440px] select-none');
+
+      layout.forEach(([fips, col, row]) => {
+        const info = US_STATES_BY_FIPS[fips];
+        if (!info) return;
+        const zMeta = TZ_BY_ID[info.zone] || US_TIMEZONES[0];
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', col * (cell + gap));
+        rect.setAttribute('y', row * (cell + gap));
+        rect.setAttribute('width', cell);
+        rect.setAttribute('height', cell);
+        rect.setAttribute('rx', '2');
+        rect.setAttribute('class', 'us-state');
+        rect.setAttribute('data-fips', fips);
+        rect.setAttribute('fill', zMeta.fill);
+        rect.setAttribute('stroke', zMeta.stroke);
+        rect.addEventListener('mouseenter', (e) => { hoveredStateFips = fips; showMapTooltip(e, fips); renderStateInspector(); });
+        rect.addEventListener('mousemove', (e) => positionMapTooltip(e));
+        rect.addEventListener('mouseleave', () => { hoveredStateFips = null; hideMapTooltip(); renderStateInspector(); });
+        rect.addEventListener('click', () => {
+          pinnedStateFips = fips;
+          updateMapHighlights();
+          renderStateInspector();
+          const live = formatLiveTimeInZone(info.tz, false);
+          copyTimezoneStamp(`${info.name} (${info.abbr}): ${live.clock} ${live.abbr || info.zone}`);
+        });
+        svg.appendChild(rect);
+
+        const txt = document.createElementNS(svgNS, 'text');
+        txt.setAttribute('x', col * (cell + gap) + cell / 2);
+        txt.setAttribute('y', row * (cell + gap) + cell / 2 + 4);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('pointer-events', 'none');
+        txt.setAttribute('fill', '#ffffff');
+        txt.setAttribute('font-size', '12');
+        txt.setAttribute('font-weight', '700');
+        txt.textContent = info.abbr;
+        svg.appendChild(txt);
+      });
+
+      container.appendChild(svg);
+      updateMapHighlights();
+    }
+
+    /* =========================================================
+       TAB 1: CARRIER VETTING & SCRATCHPAD
+       ========================================================= */
+    function renderVetting() {
+      const v = state.vetting;
+      document.getElementById('v-mc').value = v.mc || '';
+      document.getElementById('v-driver').value = v.driver || '';
+      document.getElementById('v-cell').value = v.cell || '';
+      document.getElementById('v-equipment').value = v.equipment || '';
+      document.getElementById('v-vin').value = v.vin || '';
+      document.getElementById('v-eta').value = v.eta || '';
+      document.getElementById('v-status').value = v.status || 'Empty & Ready';
+      document.getElementById('v-empty-details').value = v.emptyDetails || '';
+      document.getElementById('v-notes').value = v.notes || '';
+
+      updateEditingBanner();
+      updateVettingVisuals();
+      updateExportTemplates();
+    }
+
+    function updateEditingBanner() {
+      const banner = document.getElementById('editing-load-banner');
+      const label = document.getElementById('editing-load-label');
+      const btnLabel = document.getElementById('btn-save-load-label');
+      if (state.editingLoadId) {
+        const found = state.bookedLoads.find((l) => l.id === state.editingLoadId);
+        if (found) {
+          banner.classList.remove('hidden');
+          banner.classList.add('flex');
+          label.textContent = `${found.mc || 'No MC'} • ${found.driver || 'No Driver'} (Saved ${found.savedAt})`;
+          btnLabel.textContent = 'Update Booked Load';
+          return;
+        }
+        state.editingLoadId = null;
+      }
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+      btnLabel.textContent = 'Save & Next Load';
+    }
+
+    function onVettingChange() {
+      const v = state.vetting;
+      v.mc = document.getElementById('v-mc').value;
+      v.driver = document.getElementById('v-driver').value;
+      v.cell = document.getElementById('v-cell').value;
+      v.equipment = document.getElementById('v-equipment').value;
+      v.vin = document.getElementById('v-vin').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      document.getElementById('v-vin').value = v.vin;
+      v.eta = document.getElementById('v-eta').value;
+      v.status = document.getElementById('v-status').value;
+      v.emptyDetails = document.getElementById('v-empty-details').value;
+      v.notes = document.getElementById('v-notes').value;
+
+      updateVettingVisuals();
+      updateExportTemplates();
+      saveState();
+    }
+
+    function toggleCheck(idx) {
+      state.vetting.checks[idx - 1] = !state.vetting.checks[idx - 1];
+      updateVettingVisuals();
+      updateExportTemplates();
+      saveState();
+    }
+
+    function updateVettingVisuals() {
+      const v = state.vetting;
+      const vinClean = v.vin.trim();
+      const vinValid = /^[A-HJ-NPR-Z0-9]{17}$/.test(vinClean);
+      const vinBadge = document.getElementById('vin-badge');
+      if (!vinClean) {
+        vinBadge.textContent = 'OPTIONAL';
+        vinBadge.className = 'absolute right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-zinc-500/15 text-zinc-400 border border-zinc-500/30';
+      } else if (vinValid) {
+        vinBadge.textContent = 'VERIFIED';
+        vinBadge.className = 'absolute right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else {
+        vinBadge.textContent = `${vinClean.length}/17`;
+        vinBadge.className = 'absolute right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-amber-500/15 text-amber-400 border border-amber-500/30';
+      }
+
+      const dot = document.getElementById('empty-status-dot');
+      dot.className = 'w-2 h-2 rounded-full absolute left-2.5 pointer-events-none ';
+      if (v.status === 'Empty & Ready') dot.className += 'bg-emerald-400';
+      else if (v.status === 'En Route Empty') dot.className += 'bg-indigo-400';
+      else if (v.status === 'Not Empty Yet' || v.status === 'Unloading Now') dot.className += 'bg-amber-400';
+      else dot.className += 'bg-red-400';
+
+      // Show "When / Where Empty" field only when "Not Empty Yet" is selected
+      const emptyDetailsWrap = document.getElementById('v-empty-details-wrap');
+      if (emptyDetailsWrap) {
+        if (v.status === 'Not Empty Yet') {
+          emptyDetailsWrap.classList.remove('hidden');
+        } else {
+          emptyDetailsWrap.classList.add('hidden');
+        }
+      }
+
+      let count = 0;
+      v.checks.forEach((checked, i) => {
+        const num = i + 1;
+        const box = document.getElementById(`chk-box-${num}`);
+        const card = document.getElementById(`chk-card-${num}`);
+        if (checked) {
+          count++;
+          box.textContent = '✓';
+          box.className = 'mt-0.5 w-4 h-4 rounded-[2px] flex items-center justify-center bg-emerald-500 text-white text-[11px] font-bold shrink-0';
+          card.className = 'cursor-pointer select-none p-2.5 rounded-[2px] border border-emerald-500/35 bg-emerald-500/[0.08] hover:bg-emerald-500/[0.12] transition flex items-start gap-2.5';
+        } else {
+          box.textContent = '';
+          box.className = 'mt-0.5 w-4 h-4 rounded-[2px] flex items-center justify-center bg-[#0e141f] border border-[#3a4b66] text-transparent text-[11px] font-bold shrink-0';
+          card.className = 'cursor-pointer select-none p-2.5 rounded-[2px] border border-[#263347] bg-[#0f1622] hover:bg-[#172132] transition flex items-start gap-2.5';
+        }
+      });
+
+      const pill = document.getElementById('vetting-pill');
+      const bar = document.getElementById('vetting-progress-bar');
+      bar.style.width = `${Math.round((count / 3) * 100)}%`;
+
+      if (count === 3) {
+        pill.textContent = '3 / 3 PASSED';
+        pill.className = 'text-[11px] font-semibold text-emerald-400';
+        bar.className = 'h-full bg-emerald-500 transition-all duration-150';
+      } else if (count > 0) {
+        pill.textContent = `${count} / 3 COMPLETE`;
+        pill.className = 'text-[11px] font-semibold text-amber-400';
+        bar.className = 'h-full bg-amber-500 transition-all duration-150';
+      } else {
+        pill.textContent = '0 / 3 COMPLETE';
+        pill.className = 'text-[11px] font-semibold text-red-400';
+        bar.className = 'h-full bg-red-500 transition-all duration-150';
+      }
+    }
+
+    function updateExportTemplates() {
+      const v = state.vetting;
+      const driverFirst = v.driver && v.driver.trim() ? v.driver.trim().split(' ')[0] : 'Driver';
+      const emptyNote = (v.status === 'Not Empty Yet' && (v.emptyDetails || '').trim())
+        ? ` (Empty: ${v.emptyDetails.trim()})`
+        : '';
+
+      document.getElementById('tpl-email').value =
+        `Hi Dispatch,\n\n` +
+        `Confirming driver & equipment details for dispatch:\n` +
+        `MC / DOT: ${v.mc || '[MC / DOT #]'}\n` +
+        `Driver: ${v.driver || '[Driver Name]'} (${v.cell || '[Driver Cell]'})\n` +
+        `Equipment: ${v.equipment || '[Truck / Trailer #]'}\n` +
+        `VIN: ${v.vin || '[17-Digit VIN]'}\n` +
+        `Status: ${v.status || 'Empty & Ready'}${emptyNote} | ETA: ${v.eta || '[ETA]'}\n` +
+        `Tracking: MacroPoint mandatory for duration of haul.\n\n` +
+        `Please reply to confirm all details for rate confirmation.\n\n` +
+        `Thanks, Ian`;
+
+      document.getElementById('tpl-sms').value =
+        `${driverFirst}, please accept MacroPoint tracking for your upcoming dispatch (${v.equipment || 'equipment confirmed'}). Status: ${v.status || 'Empty & Ready'}${emptyNote} | ETA: ${v.eta || 'TBD'}. Call dispatch if delayed. - Ian`;
+
+      const passStr = v.checks.every(Boolean) ? 'PASS' : 'PENDING';
+      document.getElementById('tpl-tms').value =
+        `VETTED: ${passStr} | MC: ${v.mc || 'N/A'} | DRIVER: ${v.driver || 'N/A'} (${v.cell || 'N/A'}) | VIN: ${v.vin || 'N/A'} | ${v.equipment || 'N/A'} | STATUS: ${v.status || 'N/A'}${emptyNote} | ETA: ${v.eta || 'N/A'}`;
+    }
+
+    function clearResetLoad() {
+      state.editingLoadId = null;
+      state.vetting = {
+        mc: '', driver: '', cell: '',
+        equipment: '', vin: '', eta: '',
+        status: 'Empty & Ready',
+        emptyDetails: '',
+        checks: [false, false, false],
+        notes: ''
+      };
+      renderVetting();
+      saveState();
+      showToast('Vetting form cleared for next load');
+    }
+
+    /* =========================================================
+       TAB 3: BOOKED LOADS — SAVE, REVISIT, SEARCH, DELETE
+       ========================================================= */
+    function formatNowStamp() {
+      const d = new Date();
+      const mon = d.toLocaleString('en-US', { month: 'short' });
+      const day = d.getDate();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${mon} ${day}, ${hh}:${mm}`;
+    }
+
+    function saveAndNextLoad() {
+      const v = state.vetting;
+      const hasData = [v.mc, v.driver, v.cell, v.equipment, v.eta, v.emptyDetails, v.notes].some((x) => (x || '').trim().length > 0);
+      if (!hasData) {
+        showToast('Enter at least MC, Driver, Cell, Equipment, ETA, or Notes before saving');
+        return;
+      }
+
+      const passStr = v.checks.every(Boolean) ? 'PASS' : 'PENDING';
+      const emptyDetailsClean = v.status === 'Not Empty Yet' ? (v.emptyDetails || '').trim() : '';
+      const emptyNote = emptyDetailsClean ? ` (Empty: ${emptyDetailsClean})` : '';
+      const tmsNote = `VETTED: ${passStr} | MC: ${v.mc || 'N/A'} | DRIVER: ${v.driver || 'N/A'} (${v.cell || 'N/A'}) | VIN: ${v.vin || 'N/A'} | ${v.equipment || 'N/A'} | STATUS: ${v.status || 'N/A'}${emptyNote} | ETA: ${v.eta || 'N/A'}`;
+
+      if (state.editingLoadId) {
+        const idx = state.bookedLoads.findIndex((l) => l.id === state.editingLoadId);
+        if (idx !== -1) {
+          state.bookedLoads[idx] = {
+            ...state.bookedLoads[idx],
+            mc: v.mc,
+            driver: v.driver,
+            cell: v.cell,
+            equipment: v.equipment,
+            vin: v.vin,
+            eta: v.eta,
+            status: v.status,
+            emptyDetails: emptyDetailsClean,
+            checks: [...v.checks],
+            notes: v.notes,
+            tmsNote,
+            updatedAt: formatNowStamp()
+          };
+        }
+        state.editingLoadId = null;
+        state.vetting = {
+          mc: '', driver: '', cell: '',
+          equipment: '', vin: '', eta: '',
+          status: 'Empty & Ready',
+          emptyDetails: '',
+          checks: [false, false, false],
+          notes: ''
+        };
+        renderVetting();
+        renderBookedLoads();
+        saveState();
+        showToast('Booked load updated — ready for next load');
+        return;
+      }
+
+      const entry = {
+        id: 'load_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        createdAt: Date.now(),
+        savedAt: formatNowStamp(),
+        mc: v.mc,
+        driver: v.driver,
+        cell: v.cell,
+        equipment: v.equipment,
+        vin: v.vin,
+        eta: v.eta,
+        status: v.status,
+        emptyDetails: emptyDetailsClean,
+        checks: [...v.checks],
+        notes: v.notes,
+        tmsNote
+      };
+
+      state.bookedLoads.unshift(entry);
+      state.settings.loadsCovered = Math.max(0, (Number(state.settings.loadsCovered) || 0) + 1);
+      state.vetting = {
+        mc: '', driver: '', cell: '',
+        equipment: '', vin: '', eta: '',
+        status: 'Empty & Ready',
+        emptyDetails: '',
+        checks: [false, false, false],
+        notes: ''
+      };
+
+      updateGlobalHeader();
+      renderVetting();
+      renderBookedLoads();
+      if (state.activeTab === 4) renderReports();
+      saveState();
+      showToast('Load saved to Booked Loads — ready for next');
+    }
+
+    function revisitBookedLoad(id) {
+      const found = state.bookedLoads.find((l) => l.id === id);
+      if (!found) return;
+      state.editingLoadId = found.id;
+      state.vetting = {
+        mc: found.mc || '',
+        driver: found.driver || '',
+        cell: found.cell || '',
+        equipment: found.equipment || '',
+        vin: found.vin || '',
+        eta: found.eta || '',
+        status: found.status || 'Empty & Ready',
+        emptyDetails: found.emptyDetails || '',
+        checks: Array.isArray(found.checks) && found.checks.length === 3 ? [...found.checks] : [false, false, false],
+        notes: found.notes || ''
+      };
+      renderVetting();
+      switchTab(1);
+      saveState();
+      showToast('Loaded into Vetting Workspace');
+    }
+
+    function cancelEditingLoad() {
+      clearResetLoad();
+    }
+
+    function deleteBookedLoad(id) {
+      state.bookedLoads = state.bookedLoads.filter((l) => l.id !== id);
+      if (state.editingLoadId === id) {
+        state.editingLoadId = null;
+        updateEditingBanner();
+      }
+      renderBookedLoads();
+      saveState();
+      showToast('Booked load removed');
+    }
+
+    function copyBookedTms(id, btnEl) {
+      const found = state.bookedLoads.find((l) => l.id === id);
+      if (!found) return;
+      const temp = document.createElement('textarea');
+      temp.value = found.tmsNote || '';
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        if (btnEl) {
+          const orig = btnEl.textContent;
+          btnEl.textContent = 'Copied!';
+          setTimeout(() => { btnEl.textContent = orig; }, 1300);
+        }
+        showToast('TMS note copied');
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function copyBookedField(id, fieldKey, label, chipEl) {
+      const found = state.bookedLoads.find((l) => l.id === id);
+      if (!found) return;
+      const val = String(found[fieldKey] || '').trim();
+      if (!val) {
+        showToast(`No ${label} to copy`);
+        return;
+      }
+      const temp = document.createElement('textarea');
+      temp.value = val;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        if (chipEl) {
+          chipEl.classList.add('border-emerald-400', 'bg-emerald-500/15');
+          const icon = chipEl.querySelector('.copy-chip-icon');
+          if (icon) {
+            const orig = icon.textContent;
+            icon.textContent = '✓';
+            icon.classList.add('text-emerald-400');
+            setTimeout(() => {
+              chipEl.classList.remove('border-emerald-400', 'bg-emerald-500/15');
+              icon.textContent = orig;
+              icon.classList.remove('text-emerald-400');
+            }, 900);
+          }
+        }
+        showToast(`Copied ${label}: ${val}`);
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function renderCopyChip(id, fieldKey, label, value, valueClass = 'text-white') {
+      const clean = String(value || '').trim();
+      if (!clean) {
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-[#0a0a0c] border border-[#1d1d22] text-[11px] text-[#52525b] select-none">
+            <span>${label}:</span>
+            <span>N/A</span>
+          </span>
+        `;
+      }
+      return `
+        <button
+          type="button"
+          onclick="copyBookedField('${id}', '${fieldKey}', '${label}', this)"
+          title="Click to copy ${label}"
+          class="group inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-[#111115] hover:bg-[#1a1a20] border border-[#282830] hover:border-white/50 text-[11px] transition cursor-pointer text-left"
+        >
+          <span class="text-[#8e8e98]">${label}:</span>
+          <strong class="${valueClass} font-semibold">${escapeHtml(clean)}</strong>
+          <span class="copy-chip-icon text-[10px] text-[#52525b] group-hover:text-white ml-0.5 transition">⧉</span>
+        </button>
+      `;
+    }
+
+    let clearBookedConfirmArmed = false;
+    let clearBookedTimer = null;
+
+    function clearAllBookedLoads() {
+      const btn = document.getElementById('btn-clear-booked');
+      if (!clearBookedConfirmArmed) {
+        clearBookedConfirmArmed = true;
+        btn.textContent = 'Confirm Clear All?';
+        clearBookedTimer = setTimeout(() => {
+          clearBookedConfirmArmed = false;
+          if (btn) btn.textContent = 'Clear All';
+        }, 3000);
+        return;
+      }
+      clearBookedConfirmArmed = false;
+      clearTimeout(clearBookedTimer);
+      btn.textContent = 'Clear All';
+      state.bookedLoads = [];
+      state.editingLoadId = null;
+      updateEditingBanner();
+      renderBookedLoads();
+      saveState();
+      showToast('All booked loads cleared');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let bookedViewMode = 'shift'; // 'shift' (clears each new date/shift) | 'all' (grouped by date)
+
+    function setBookedViewMode(mode) {
+      bookedViewMode = mode === 'all' ? 'all' : 'shift';
+      renderBookedLoads();
+    }
+
+    function getLocalDateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateGroupHeader(dateKey) {
+      const todayKey = getLocalDateKey(new Date());
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      const yestKey = getLocalDateKey(yest);
+
+      const [y, m, day] = dateKey.split('-').map((n) => parseInt(n, 10));
+      const dt = new Date(y, m - 1, day);
+      const nice = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      if (dateKey === todayKey) return `Today — ${nice}`;
+      if (dateKey === yestKey) return `Yesterday — ${nice}`;
+      return nice;
+    }
+
+    function isLoadInCurrentShift(load) {
+      const now = new Date();
+      const d = parseLoadDate(load);
+      const startM = parseTimeToMins(state.settings.shiftStart);
+      let endM = parseTimeToMins(state.settings.shiftEnd);
+      const nowM = now.getHours() * 60 + now.getMinutes();
+
+      // For overnight shifts (e.g. 23:00 - 08:00), keep loads from the active overnight shift window together
+      if (endM <= startM) {
+        const shiftStart = new Date(now);
+        if (nowM < endM) {
+          shiftStart.setDate(shiftStart.getDate() - 1);
+        }
+        shiftStart.setHours(Math.floor(startM / 60), startM % 60, 0, 0);
+        return d.getTime() >= shiftStart.getTime();
+      }
+
+      // Standard same-day shift: clears automatically on every new calendar date
+      return getLocalDateKey(d) === getLocalDateKey(now);
+    }
+
+    function renderBookedLoads() {
+      const badge = document.getElementById('booked-count-badge');
+      const headerCount = document.getElementById('booked-header-count');
+      const list = document.getElementById('booked-loads-list');
+      if (!list) return;
+
+      // Sort all booked loads newest-first by date/timestamp
+      const sortedAll = [...state.bookedLoads].sort((a, b) => parseLoadDate(b).getTime() - parseLoadDate(a).getTime());
+      const currentShiftLoads = sortedAll.filter(isLoadInCurrentShift);
+      const total = sortedAll.length;
+      const shiftCount = currentShiftLoads.length;
+
+      if (badge) badge.textContent = String(shiftCount);
+      if (headerCount) {
+        headerCount.textContent = bookedViewMode === 'shift'
+          ? `(${shiftCount} this shift • ${total} total)`
+          : `(${total} total across all dates)`;
+      }
+
+      // Update view toggle buttons
+      const btnShift = document.getElementById('booked-view-shift');
+      const btnAll = document.getElementById('booked-view-all');
+      if (btnShift && btnAll) {
+        if (bookedViewMode === 'shift') {
+          btnShift.className = 'px-2.5 py-0.5 text-[11px] font-semibold bg-white text-black transition';
+          btnAll.className = 'px-2.5 py-0.5 text-[11px] font-semibold bg-[#0e0e11] text-[#a1a1aa] hover:text-white transition';
+        } else {
+          btnAll.className = 'px-2.5 py-0.5 text-[11px] font-semibold bg-white text-black transition';
+          btnShift.className = 'px-2.5 py-0.5 text-[11px] font-semibold bg-[#0e0e11] text-[#a1a1aa] hover:text-white transition';
+        }
+      }
+
+      const q = (document.getElementById('booked-search')?.value || '').trim().toLowerCase();
+      // If user is searching, search across all history so they can always find old loads quickly
+      const sourceList = (bookedViewMode === 'all' || q.length > 0) ? sortedAll : currentShiftLoads;
+      const filtered = sourceList.filter((l) => {
+        if (!q) return true;
+        const hay = `${l.mc} ${l.driver} ${l.cell} ${l.vin} ${l.equipment} ${l.eta} ${l.status} ${l.emptyDetails || ''} ${l.notes}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        const isEmptyShiftWithHistory = (bookedViewMode === 'shift' && !q && total > 0);
+        list.innerHTML = `
+          <div class="desk-subbox p-8 text-center flex flex-col items-center justify-center gap-2">
+            <div class="text-sm font-semibold text-white">
+              ${isEmptyShiftWithHistory ? 'Fresh Board for This Shift' : (total === 0 ? 'No Booked Loads Yet' : 'No Matching Loads Found')}
+            </div>
+            <div class="text-xs text-[#a1a1aa] max-w-md">
+              ${isEmptyShiftWithHistory
+                ? `Your board automatically cleared for the new date/shift. You still have ${total} past load${total === 1 ? '' : 's'} archived under All Dates.`
+                : (total === 0
+                  ? 'Fill out a load in Tab 1 (Carrier Vetting & Scratchpad) and click "Save & Next Load" to archive it here.'
+                  : 'Try adjusting your search query.')}
+            </div>
+            <div class="flex items-center gap-2 mt-2">
+              <button onclick="switchTab(1)" class="px-3.5 py-1.5 rounded-[2px] bg-white hover:bg-zinc-200 text-black text-xs font-bold">Go to Carrier Vetting</button>
+              ${isEmptyShiftWithHistory ? '<button onclick="setBookedViewMode(\'all\')" class="desk-btn px-3.5 py-1.5 text-xs font-semibold">View Past Dates</button>' : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Group filtered loads by local calendar date (newest date first)
+      const groups = new Map();
+      filtered.forEach((l) => {
+        const dKey = getLocalDateKey(parseLoadDate(l));
+        if (!groups.has(dKey)) groups.set(dKey, []);
+        groups.get(dKey).push(l);
+      });
+
+      const renderLoadCard = (l) => {
+        const isPass = Array.isArray(l.checks) && l.checks.every(Boolean);
+        const isEditing = state.editingLoadId === l.id;
+        return `
+          <div class="desk-subbox p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${isEditing ? 'border-white/60 bg-[#141418]' : 'hover:border-[#3a3a42]'} transition">
+            <div class="flex flex-col gap-2 flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold ${isPass ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}">
+                  ${isPass ? 'VETTED: PASS' : 'PENDING'}
+                </span>
+                <span class="text-[11px] text-[#71717a]">Saved ${escapeHtml(l.savedAt)}${l.updatedAt ? ` (Edited ${escapeHtml(l.updatedAt)})` : ''}</span>
+                <span class="text-[10px] text-[#52525b] hidden sm:inline">• Click any field to copy</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${renderCopyChip(l.id, 'mc', 'MC', l.mc, 'text-white')}
+                ${renderCopyChip(l.id, 'driver', 'Driver', l.driver, 'text-white')}
+                ${renderCopyChip(l.id, 'cell', 'Cell', l.cell, 'text-[#e4e4e7]')}
+                ${renderCopyChip(l.id, 'equipment', 'Equip', l.equipment, 'text-[#e4e4e7]')}
+                ${renderCopyChip(l.id, 'vin', 'VIN', l.vin, 'text-[#e4e4e7] tracking-wider')}
+                ${renderCopyChip(l.id, 'status', 'Status', l.status, l.status === 'Not Empty Yet' ? 'text-amber-300' : 'text-emerald-400')}
+                ${l.emptyDetails ? renderCopyChip(l.id, 'emptyDetails', 'Empty At', l.emptyDetails, 'text-amber-300') : ''}
+                ${renderCopyChip(l.id, 'eta', 'ETA', l.eta, 'text-[#e4e4e7]')}
+              </div>
+
+              ${l.notes ? `
+                <div>
+                  <button
+                    type="button"
+                    onclick="copyBookedField('${l.id}', 'notes', 'Notes', this)"
+                    title="Click to copy Notes"
+                    class="group inline-flex items-center gap-1.5 max-w-full px-2 py-1 rounded-[2px] bg-[#111115] hover:bg-[#1a1a20] border border-[#282830] hover:border-white/50 text-[11px] transition cursor-pointer text-left"
+                  >
+                    <span class="text-[#8e8e98] shrink-0">Notes:</span>
+                    <span class="text-[#d4d4d8] truncate">${escapeHtml(l.notes)}</span>
+                    <span class="copy-chip-icon text-[10px] text-[#52525b] group-hover:text-white ml-0.5 shrink-0 transition">⧉</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="revisitBookedLoad('${l.id}')" class="px-3 py-1.5 rounded-[2px] bg-white hover:bg-zinc-200 text-black text-xs font-bold transition">
+                Revisit / Edit
+              </button>
+              <button onclick="copyBookedTms('${l.id}', this)" class="desk-btn px-2.5 py-1.5 text-xs font-medium">
+                Copy TMS
+              </button>
+              <button onclick="deleteBookedLoad('${l.id}')" title="Delete load" class="desk-btn px-2 py-1.5 text-xs text-[#a1a1aa] hover:text-red-400 hover:border-red-500/40">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      };
+
+      list.innerHTML = Array.from(groups.entries()).map(([dateKey, items]) => `
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between px-1 pt-1 border-b border-[#1f1f24] pb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#d4d4d8]">${escapeHtml(formatDateGroupHeader(dateKey))}</span>
+            <span class="text-[11px] text-[#71717a]">${items.length} load${items.length === 1 ? '' : 's'}</span>
+          </div>
+          ${items.map(renderLoadCard).join('')}
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================
+       TAB 2: CARGO DIMENSION PACKER
+       ========================================================= */
+    function toInches(val, unit) {
+      const v = parseFloat(val) || 0;
+      if (unit === 'ft') return v * 12;
+      if (unit === 'cm') return v / 2.54;
+      if (unit === 'mm') return v / 25.4;
+      if (unit === 'm')  return v * 39.3700787;
+      return v;
+    }
+
+    function toLbs(val, unit) {
+      const v = parseFloat(val) || 0;
+      return unit === 'kg' ? v * 2.20462262 : v;
+    }
+
+    function selectEquipment(eqKey) {
+      if (!EQUIPMENT[eqKey]) eqKey = 'van53';
+      state.cargo.eq = eqKey;
+      Object.keys(EQUIPMENT).forEach((k) => {
+        const btn = document.getElementById(`eq-btn-${k}`);
+        const chk = document.getElementById(`eq-chk-${k}`);
+        if (!btn || !chk) return;
+        if (k === eqKey) {
+          btn.classList.add('active');
+          chk.classList.remove('hidden');
+        } else {
+          btn.classList.remove('active');
+          chk.classList.add('hidden');
+        }
+      });
+      recalcAndRenderCargo();
+    }
+
+    function addDimRow() {
+      state.cargo.rows.push({ l: 48, w: 40, h: 48, dimUnit: 'in', qty: 4, weight: 300, wtUnit: 'lbs' });
+      renderDimRows();
+      recalcAndRenderCargo();
+    }
+
+    function deleteDimRow(idx) {
+      if (state.cargo.rows.length <= 1) {
+        showToast('At least 1 dimension row is required');
+        return;
+      }
+      state.cargo.rows.splice(idx, 1);
+      renderDimRows();
+      recalcAndRenderCargo();
+    }
+
+    function updateDimRowField(idx, field, val) {
+      const row = state.cargo.rows[idx];
+      if (!row) return;
+      if (field === 'dimUnit' || field === 'wtUnit') {
+        row[field] = val;
+      } else if (field === 'qty') {
+        row[field] = Math.max(1, parseInt(val, 10) || 1);
+      } else {
+        row[field] = Math.max(0, parseFloat(val) || 0);
+      }
+      recalcAndRenderCargo();
+    }
+
+    function renderDimRows() {
+      const container = document.getElementById('dim-rows-container');
+      container.innerHTML = '';
+      state.cargo.rows.forEach((row, idx) => {
+        const col = ROW_COLORS[idx % ROW_COLORS.length];
+        const div = document.createElement('div');
+        div.className = 'grid grid-cols-[26px_1fr_1fr_1fr_44px_36px_1.15fr_46px_22px] gap-1 items-center px-1.5 py-1.5 bg-[#0f1622] hover:bg-[#131d2d]';
+        div.innerHTML = `
+          <div class="flex items-center justify-center gap-1">
+            <span class="w-2 h-2 rounded-[1px] shrink-0" style="background-color:${col.hex}"></span>
+            <span class="text-[11px] font-semibold text-[#9cb0cc]">${idx + 1}</span>
+          </div>
+          <input type="number" step="any" min="0.1" value="${row.l}" oninput="updateDimRowField(${idx}, 'l', this.value)" class="desk-input px-1 py-1 text-xs text-center w-full min-w-0" />
+          <input type="number" step="any" min="0.1" value="${row.w}" oninput="updateDimRowField(${idx}, 'w', this.value)" class="desk-input px-1 py-1 text-xs text-center w-full min-w-0" />
+          <input type="number" step="any" min="0.1" value="${row.h}" oninput="updateDimRowField(${idx}, 'h', this.value)" class="desk-input px-1 py-1 text-xs text-center w-full min-w-0" />
+          <select onchange="updateDimRowField(${idx}, 'dimUnit', this.value)" class="desk-input px-0.5 py-1 text-[11px] text-[#c9d6e8] w-full">
+            <option value="in" ${row.dimUnit === 'in' ? 'selected' : ''}>in</option>
+            <option value="ft" ${row.dimUnit === 'ft' ? 'selected' : ''}>ft</option>
+            <option value="cm" ${row.dimUnit === 'cm' ? 'selected' : ''}>cm</option>
+            <option value="mm" ${row.dimUnit === 'mm' ? 'selected' : ''}>mm</option>
+          </select>
+          <input type="number" step="1" min="1" max="200" value="${row.qty}" oninput="updateDimRowField(${idx}, 'qty', this.value)" class="desk-input px-1 py-1 text-xs text-center w-full min-w-0" />
+          <input type="number" step="any" min="0" value="${row.weight}" oninput="updateDimRowField(${idx}, 'weight', this.value)" class="desk-input px-1 py-1 text-xs text-center w-full min-w-0" />
+          <select onchange="updateDimRowField(${idx}, 'wtUnit', this.value)" class="desk-input px-0.5 py-1 text-[11px] text-[#c9d6e8] w-full">
+            <option value="lbs" ${row.wtUnit === 'lbs' ? 'selected' : ''}>lbs</option>
+            <option value="kg"  ${row.wtUnit === 'kg'  ? 'selected' : ''}>kg</option>
+          </select>
+          <button onclick="deleteDimRow(${idx})" title="Remove row" class="w-5 h-5 rounded-[2px] hover:bg-red-500/20 text-[#7c90ad] hover:text-red-400 text-xs flex items-center justify-center">×</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function onCargoGlobalChange() {
+      state.cargo.nonStackable = document.getElementById('c-nonstack').checked;
+      recalcAndRenderCargo();
+    }
+
+    function resetCargoRows() {
+      state.cargo = JSON.parse(JSON.stringify(DEFAULT_STATE.cargo));
+      document.getElementById('c-nonstack').checked = true;
+      renderDimRows();
+      selectEquipment('van53');
+      showToast('Dimension rows reset');
+    }
+
+    /* Multi-Row Shelf Packing Engine (supports Step Deck upper/lower heights) */
+    function computeCargoMetrics(eqKeyOverride) {
+      const c = state.cargo;
+      const spec = EQUIPMENT[eqKeyOverride || c.eq] || EQUIPMENT.van53;
+      const maxLin = spec.maxLin;
+      const nonStackable = !!c.nonStackable;
+
+      const pieces = [];
+      let totalWeightLbs = 0;
+      let totalPieces = 0;
+
+      c.rows.forEach((row, rowIdx) => {
+        const rawL = toInches(row.l, row.dimUnit);
+        const rawW = toInches(row.w, row.dimUnit);
+        const rawH = toInches(row.h, row.dimUnit);
+        const pL = c.rotateCargo90 ? rawW : rawL;
+        const pW = c.rotateCargo90 ? rawL : rawW;
+        const pH = rawH;
+        const qty = Math.max(1, parseInt(row.qty, 10) || 1);
+        const perPieceLbs = toLbs(row.weight, row.wtUnit);
+        totalWeightLbs += perPieceLbs * qty;
+        totalPieces += qty;
+
+        const color = ROW_COLORS[rowIdx % ROW_COLORS.length];
+        for (let i = 0; i < qty; i++) {
+          pieces.push({ rowIdx, l: pL, w: pW, h: pH, color });
+        }
+      });
+
+      // For Step Deck: lower deck is 0..516" (43 ft, max 120" H), upper deck is 516..636" (10 ft, max 102" H)
+      const lowerDeckLen = spec.deckType === 'stepdeck' ? (spec.maxLin - spec.upperLenIn) : spec.maxLin;
+
+      function localMaxHeight(xStart, pLen) {
+        if (spec.deckType !== 'stepdeck') return spec.maxHin;
+        // If any part of piece touches the upper deck, height limit is upperMaxHin (102")
+        if (xStart + pLen > lowerDeckLen) return spec.upperMaxHin;
+        return spec.lowerMaxHin;
+      }
+
+      const blocks = [];
+      const shelves = [];
+      let usedLenIn = 0;
+      let usedWidIn = 0;
+      let usedHgtIn = 0;
+      let anyHeightOverflow = false;
+
+      pieces.forEach((p) => {
+        let placed = false;
+
+        if (!nonStackable) {
+          for (let s = 0; s < shelves.length && !placed; s++) {
+            const sh = shelves[s];
+            for (let k = 0; k < sh.stacks.length && !placed; k++) {
+              const st = sh.stacks[k];
+              const hCap = localMaxHeight(st.x, p.l);
+              if (p.l <= st.l + 0.01 && p.w <= st.w + 0.01 && (st.zUsed + p.h) <= hCap) {
+                const bx = st.x, by = st.y, bz = st.zUsed;
+                st.zUsed += p.h;
+                const hOver = (bz + p.h > hCap);
+                if (hOver) anyHeightOverflow = true;
+                const overflow = (bx + p.l > maxLin) || (by + p.w > spec.maxWin) || hOver || (totalWeightLbs > spec.maxWeight);
+                blocks.push({ x: bx, y: by, z: bz, l: p.l, w: p.w, h: p.h, color: p.color, overflow });
+                if (bx + p.l > usedLenIn) usedLenIn = bx + p.l;
+                if (by + p.w > usedWidIn) usedWidIn = by + p.w;
+                if (bz + p.h > usedHgtIn) usedHgtIn = bz + p.h;
+                placed = true;
+              }
+            }
+          }
+        }
+
+        if (!placed) {
+          for (let s = 0; s < shelves.length && !placed; s++) {
+            const sh = shelves[s];
+            if (sh.yUsed + p.w <= spec.maxWin && p.l <= sh.shelfLen + 0.01) {
+              const bx = sh.xStart, by = sh.yUsed, bz = 0;
+              sh.yUsed += p.w;
+              sh.stacks.push({ x: bx, y: by, l: p.l, w: p.w, zUsed: p.h });
+              const hCap = localMaxHeight(bx, p.l);
+              const hOver = (p.h > hCap);
+              if (hOver) anyHeightOverflow = true;
+              const overflow = (bx + p.l > maxLin) || (by + p.w > spec.maxWin) || hOver || (totalWeightLbs > spec.maxWeight);
+              blocks.push({ x: bx, y: by, z: bz, l: p.l, w: p.w, h: p.h, color: p.color, overflow });
+              if (bx + p.l > usedLenIn) usedLenIn = bx + p.l;
+              if (by + p.w > usedWidIn) usedWidIn = by + p.w;
+              if (p.h > usedHgtIn) usedHgtIn = p.h;
+              placed = true;
+            }
+          }
+        }
+
+        if (!placed) {
+          const xStart = shelves.length === 0 ? 0 : (shelves[shelves.length - 1].xStart + shelves[shelves.length - 1].shelfLen);
+          const bx = xStart, by = 0, bz = 0;
+          shelves.push({
+            xStart,
+            shelfLen: p.l,
+            yUsed: p.w,
+            stacks: [{ x: bx, y: by, l: p.l, w: p.w, zUsed: p.h }]
+          });
+          const hCap = localMaxHeight(bx, p.l);
+          const hOver = (p.h > hCap);
+          if (hOver) anyHeightOverflow = true;
+          const overflow = (bx + p.l > maxLin) || (by + p.w > spec.maxWin) || hOver || (totalWeightLbs > spec.maxWeight);
+          blocks.push({ x: bx, y: by, z: bz, l: p.l, w: p.w, h: p.h, color: p.color, overflow });
+          if (bx + p.l > usedLenIn) usedLenIn = bx + p.l;
+          if (by + p.w > usedWidIn) usedWidIn = by + p.w;
+          if (p.h > usedHgtIn) usedHgtIn = p.h;
+        }
+      });
+
+      const usedLenFt = usedLenIn / 12;
+      const remLenFt = spec.maxLft - usedLenFt;
+
+      const reasons = [];
+      if (usedLenFt > spec.maxLft) reasons.push(`Length +${(usedLenFt - spec.maxLft).toFixed(1)} ft`);
+      if (usedWidIn > spec.maxWin) reasons.push(`Width +${(usedWidIn - spec.maxWin).toFixed(0)}"`);
+      if (usedHgtIn > spec.maxHin || anyHeightOverflow) reasons.push(`Height exceeds limit (max ${spec.maxHin}")`);
+      if (totalWeightLbs > spec.maxWeight) reasons.push(`Overweight +${Math.round(totalWeightLbs - spec.maxWeight).toLocaleString()} lbs`);
+
+      return {
+        spec,
+        maxLin,
+        lowerDeckLen,
+        totalPieces,
+        usedLenIn, usedLenFt, remLenFt,
+        usedWidIn, usedHgtIn,
+        totalWeightLbs,
+        nonStackable,
+        blocks,
+        fits: reasons.length === 0,
+        reasons
+      };
+    }
+
+    function recalcAndRenderCargo() {
+      const c = state.cargo;
+      const m = computeCargoMetrics();
+      lastPackMetrics = m;
+
+      // Selected Vehicle Spec Line above 3D Canvas
+      document.getElementById('selected-vehicle-specs').textContent =
+        `${m.spec.name}: ${m.spec.shortDims} | Max ${m.spec.maxWeight.toLocaleString()} lbs`;
+
+      // Non-stackable banner
+      const nsBanner = document.getElementById('nonstack-banner');
+      const nsLbl = document.getElementById('nonstack-label');
+      if (c.nonStackable) {
+        nsBanner.className = 'cursor-pointer select-none flex items-center gap-2.5 px-3 py-2 rounded-[2px] border border-amber-500/45 bg-amber-500/10';
+        nsLbl.className = 'text-[11px] font-semibold tracking-wide text-amber-300 uppercase';
+        nsLbl.textContent = 'LOCKED: NON-STACKABLE FREIGHT (FLOOR LOADING ONLY)';
+      } else {
+        nsBanner.className = 'cursor-pointer select-none flex items-center gap-2.5 px-3 py-2 rounded-[2px] border border-[#2a374d] bg-[#0f1622]';
+        nsLbl.className = 'text-[11px] font-semibold tracking-wide text-[#9cb0cc] uppercase';
+        nsLbl.textContent = 'UNLOCKED: STACKABLE FREIGHT ALLOWED';
+      }
+
+      // Rotate 90 badge
+      const rotBadge = document.getElementById('rot90-badge');
+      rotBadge.textContent = c.rotateCargo90 ? 'ON' : 'OFF';
+      rotBadge.className = c.rotateCargo90
+        ? 'text-[10px] px-1 py-0.2 rounded-[2px] bg-indigo-500/20 text-indigo-300 font-bold'
+        : 'text-[10px] px-1 py-0.2 rounded-[2px] bg-[#0e141f] text-[#8ea2bf]';
+
+      // Space Needed Summary
+      const freeFt = Math.max(0, m.remLenFt).toFixed(1);
+      const totalKg = Math.round(m.totalWeightLbs / 2.20462262);
+      document.getElementById('need-summary-dims').textContent =
+        `${m.usedLenFt.toFixed(1)}' L (${Math.round(m.usedLenIn)}") × ${Math.round(m.usedWidIn)}" W × ${Math.round(m.usedHgtIn)}" H`;
+      document.getElementById('need-summary-pcs').textContent = `${m.totalPieces}`;
+      document.getElementById('need-summary-wt').textContent =
+        `${Math.round(m.totalWeightLbs).toLocaleString()} lbs (${totalKg.toLocaleString()} kg)`;
+
+      const fitInline = document.getElementById('fit-status-inline');
+      if (m.fits) {
+        fitInline.className = 'text-emerald-400';
+        fitInline.textContent = `Fits • ${freeFt} ft Remaining`;
+      } else {
+        fitInline.className = 'text-red-400';
+        fitInline.textContent = m.reasons.join(' • ');
+      }
+
+      // 2D Floor Plan Header
+      document.getElementById('floor-plan-header').textContent =
+        `Floor Plan: ${m.usedLenFt.toFixed(1)} / ${m.spec.maxLft} ft Used | ${freeFt} ft Free`;
+
+      // Vehicle Recommendation Engine (Sprinter -> Box Truck -> Dry Van -> Flatbed -> Step Deck)
+      let bestFit = null;
+      for (let i = 0; i < VEHICLE_ORDER.length; i++) {
+        const res = computeCargoMetrics(VEHICLE_ORDER[i]);
+        if (res.fits) {
+          bestFit = res;
+          break;
+        }
+      }
+
+      const recCard = document.getElementById('vehicle-rec-card');
+      let recReportLine = '';
+
+      if (bestFit && bestFit.spec.rank < m.spec.rank) {
+        recCard.className = 'rounded-[2px] p-3 border border-indigo-500/45 bg-indigo-500/10 flex flex-col gap-2';
+        recCard.innerHTML = `
+          <div class="text-xs font-bold text-indigo-300">RECOMMENDATION: Fits in ${bestFit.spec.name}</div>
+          <div class="text-xs text-[#c9d6e8] leading-snug">
+            Cargo footprint (${m.usedLenFt.toFixed(1)}' L × ${Math.round(m.totalWeightLbs).toLocaleString()} lbs) fits in a smaller <strong class="text-white">${bestFit.spec.name}</strong> (${bestFit.spec.shortDims}).
+          </div>
+          <button onclick="selectEquipment('${bestFit.spec.key}')" class="w-full py-1.5 rounded-[2px] bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition">
+            Switch to ${bestFit.spec.name}
+          </button>
+        `;
+        recReportLine = `Recommendation: Smaller vehicle available - fits in ${bestFit.spec.name} (${bestFit.spec.shortDims}).`;
+      } else if (!m.fits && bestFit) {
+        recCard.className = 'rounded-[2px] p-3 border border-amber-500/45 bg-amber-500/10 flex flex-col gap-2';
+        recCard.innerHTML = `
+          <div class="text-xs font-bold text-amber-300">RECOMMENDATION: ${bestFit.spec.name} Required</div>
+          <div class="text-xs text-[#c9d6e8] leading-snug">
+            Exceeds ${m.spec.name} (${m.reasons.join(', ')}). Clear fit on a <strong class="text-white">${bestFit.spec.name}</strong> (${bestFit.spec.shortDims}).
+          </div>
+          <button onclick="selectEquipment('${bestFit.spec.key}')" class="w-full py-1.5 rounded-[2px] bg-amber-400 hover:bg-amber-300 text-[#0a1019] text-xs font-bold transition">
+            Switch to ${bestFit.spec.name}
+          </button>
+        `;
+        recReportLine = `Recommendation: ${bestFit.spec.name} required (${bestFit.spec.shortDims}).`;
+      } else if (!m.fits && !bestFit) {
+        recCard.className = 'rounded-[2px] p-3 border border-red-500/45 bg-red-500/10 flex flex-col gap-1';
+        recCard.innerHTML = `
+          <div class="text-xs font-bold text-red-400">OVER-DIMENSIONAL / PERMIT REQUIRED</div>
+          <div class="text-xs text-[#c9d6e8] leading-snug">
+            Exceeds standard legal limits across all 5 trucks (${m.reasons.join(', ')}). RGN / permit or split load required.
+          </div>
+        `;
+        recReportLine = `Recommendation: Exceeds standard legal limits (${m.reasons.join(', ')}).`;
+      } else {
+        recCard.className = 'rounded-[2px] p-3 border border-emerald-500/40 bg-emerald-500/10 flex flex-col gap-1';
+        recCard.innerHTML = `
+          <div class="text-xs font-bold text-emerald-400">✓ RECOMMENDATION: ${m.spec.name} Optimal</div>
+          <div class="text-xs text-[#c9d6e8] leading-snug">
+            Cargo footprint (${m.usedLenFt.toFixed(1)}' L × ${Math.round(m.totalWeightLbs).toLocaleString()} lbs) is a clear fit for ${m.spec.name} (${m.spec.shortDims}).
+          </div>
+        `;
+        recReportLine = `Recommendation: ${m.spec.name} is optimal (${m.spec.shortDims}).`;
+      }
+
+      // Auto-Generated Dispatch Fit Report (Zero Cargo Type / Commodity)
+      const stackDesc = m.nonStackable ? 'non-stackable' : 'stackable';
+      const rowLines = c.rows.map((r) => `- ${r.qty} pcs (${r.l}${r.dimUnit} x ${r.w}${r.dimUnit} x ${r.h}${r.dimUnit}, ${r.weight} ${r.wtUnit} ea)`).join('\n');
+      const wtStatus = m.totalWeightLbs <= m.spec.maxWeight ? 'Legal axle load confirmed.' : `OVERWEIGHT (Max ${m.spec.maxWeight.toLocaleString()} lbs).`;
+
+      document.getElementById('fit-report-box').value =
+        `DISPATCH FIT SUMMARY:\n` +
+        `Selected Truck: ${m.spec.name} (${m.spec.shortDims} | Max ${m.spec.maxWeight.toLocaleString()} lbs)\n` +
+        `Required Space: ${m.usedLenFt.toFixed(1)}' L (${Math.round(m.usedLenIn)}") x ${Math.round(m.usedWidIn)}" W x ${Math.round(m.usedHgtIn)}" H\n\n` +
+        `Multi-row ${stackDesc} cargo (${m.totalPieces} pcs):\n` +
+        `${rowLines}\n\n` +
+        `Total used floor space: ${m.usedLenFt.toFixed(1)} linear feet.\n` +
+        `Remaining space: ${freeFt} feet (${m.nonStackable ? 'single-stack' : 'stacked'}).\n` +
+        `Total cargo weight: ${Math.round(m.totalWeightLbs).toLocaleString()} lbs (${totalKg.toLocaleString()} kg). ${wtStatus}\n` +
+        `${recReportLine}`;
+
+      drawVisualizers();
+      saveState();
+    }
+
+    /* =========================================================
+       INTERACTIVE 3D & 2D CANVAS VISUALIZERS
+       ========================================================= */
+    function toggleRotatePopover() {
+      document.getElementById('rotate-popover').classList.toggle('hidden');
+    }
+
+    function onAngleSliderInput(val) {
+      camYaw = parseFloat(val) || 28;
+      isTopDown = false;
+      document.getElementById('view-mode-label').textContent = 'Top-Down';
+      document.getElementById('viz-angle-val').textContent = `${Math.round(camYaw)}°`;
+      drawVisualizers();
+    }
+
+    function cycleZoom() {
+      if (camZoom < 1.15) camZoom = 1.25;
+      else if (camZoom < 1.4) camZoom = 1.5;
+      else if (camZoom > 0.85) camZoom = 0.8;
+      else camZoom = 1.0;
+      document.getElementById('zoom-btn-label').textContent = `Zoom ${camZoom.toFixed(1)}x`;
+      drawVisualizers();
+    }
+
+    function toggleTopDownView() {
+      isTopDown = !isTopDown;
+      document.getElementById('view-mode-label').textContent = isTopDown ? '3D View' : 'Top-Down';
+      drawVisualizers();
+    }
+
+    function toggleRotateCargo90() {
+      state.cargo.rotateCargo90 = !state.cargo.rotateCargo90;
+      recalcAndRenderCargo();
+    }
+
+    function initCanvasInteractions() {
+      const wrap = document.getElementById('canvas3d-wrap');
+      if (!wrap) return;
+
+      wrap.addEventListener('mousedown', (e) => {
+        if (e.target.closest('#rotate-popover')) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        isTopDown = false;
+        document.getElementById('view-mode-label').textContent = 'Top-Down';
+        camYaw = Math.max(-80, Math.min(80, camYaw + dx * 0.45));
+        camPitch = Math.max(8, Math.min(72, camPitch + dy * 0.35));
+        document.getElementById('viz-angle-slider').value = Math.round(camYaw);
+        document.getElementById('viz-angle-val').textContent = `${Math.round(camYaw)}°`;
+        drawVisualizers();
+      });
+
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      wrap.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.08 : -0.08;
+        camZoom = Math.max(0.65, Math.min(1.8, camZoom + delta));
+        document.getElementById('zoom-btn-label').textContent = `Zoom ${camZoom.toFixed(1)}x`;
+        drawVisualizers();
+      }, { passive: false });
+    }
+
+    function drawVisualizers() {
+      if (!lastPackMetrics) lastPackMetrics = computeCargoMetrics();
+      draw3DCanvas(lastPackMetrics);
+      draw2DCanvas(lastPackMetrics);
+    }
+
+    function draw3DCanvas(m) {
+      const wrap = document.getElementById('canvas3d-wrap');
+      const canvas = document.getElementById('canvas3d');
+      if (!wrap || !canvas || wrap.clientWidth === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = wrap.clientWidth;
+      const H = wrap.clientHeight || 260;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const yaw = (isTopDown ? 0 : camYaw) * Math.PI / 180;
+      const pitch = (isTopDown ? 86 : camPitch) * Math.PI / 180;
+
+      const L = m.maxLin;
+      const Wi = m.spec.maxWin;
+      const Hi = m.spec.maxHin;
+      const isStepDeck = m.spec.deckType === 'stepdeck';
+      const isFlatbed = m.spec.deckType === 'flatbed';
+      const stepX = m.lowerDeckLen; // 516" for step deck
+      const stepRise = 18; // 18" upper deck step rise
+
+      const baseScale = Math.min((W * 0.64) / L, (H * 0.44) / Hi, 1.1);
+      const scale = baseScale * camZoom;
+      const cx = W * 0.5;
+      const cy = isTopDown ? H * 0.52 : H * 0.64;
+
+      function proj(x, y, z) {
+        const nx = x - L / 2;
+        const ny = y - Wi / 2;
+        const nz = z;
+        const rx = nx * Math.cos(yaw) - ny * Math.sin(yaw);
+        const ry = nx * Math.sin(yaw) + ny * Math.cos(yaw);
+        const sx = cx + rx * scale;
+        const sy = cy + ry * Math.sin(pitch) * scale - nz * Math.cos(pitch) * scale;
+        return [sx, sy, ry];
+      }
+
+      function drawPoly(pts, fill, stroke, lw = 1, dashed = false) {
+        ctx.save();
+        if (dashed) ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+
+      // Draw Deck Floor (Enclosed, Flatbed, or Step Deck)
+      if (isStepDeck) {
+        // Lower main deck (0 .. stepX) at z=0
+        const lf0 = proj(0, 0, 0), lf1 = proj(stepX, 0, 0), lf2 = proj(stepX, Wi, 0), lf3 = proj(0, Wi, 0);
+        drawPoly([lf0, lf1, lf2, lf3], 'rgba(129, 140, 248, 0.06)', 'rgba(148, 163, 184, 0.5)', 1.2);
+
+        // Step vertical riser at x = stepX
+        const sr0 = proj(stepX, 0, 0), sr1 = proj(stepX, Wi, 0), sr2 = proj(stepX, Wi, stepRise), sr3 = proj(stepX, 0, stepRise);
+        drawPoly([sr0, sr1, sr2, sr3], 'rgba(148, 163, 184, 0.16)', 'rgba(148, 163, 184, 0.55)', 1.2);
+
+        // Upper deck (stepX .. L) at z = stepRise
+        const uf0 = proj(stepX, 0, stepRise), uf1 = proj(L, 0, stepRise), uf2 = proj(L, Wi, stepRise), uf3 = proj(stepX, Wi, stepRise);
+        drawPoly([uf0, uf1, uf2, uf3], 'rgba(245, 158, 11, 0.08)', 'rgba(245, 158, 11, 0.55)', 1.2);
+
+        // Grid lines on lower deck
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        for (let gx = 48; gx < stepX; gx += 48) {
+          const a = proj(gx, 0, 0), b = proj(gx, Wi, 0);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+      } else {
+        const f0 = proj(0, 0, 0), f1 = proj(L, 0, 0), f2 = proj(L, Wi, 0), f3 = proj(0, Wi, 0);
+        drawPoly([f0, f1, f2, f3], isFlatbed ? 'rgba(56, 189, 248, 0.06)' : 'rgba(148, 163, 184, 0.04)', 'rgba(148, 163, 184, 0.5)', 1.2);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        for (let gx = 48; gx < L; gx += 48) {
+          const a = proj(gx, 0, 0), b = proj(gx, Wi, 0);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+      }
+
+      // Draw Cargo Blocks
+      const sortedBlocks = m.blocks.map((b) => {
+        const zBase = (isStepDeck && b.x + b.l > stepX) ? (b.z + stepRise) : b.z;
+        const cPt = proj(b.x + b.l / 2, b.y + b.w / 2, zBase + b.h / 2);
+        return { ...b, zBase, depth: cPt[2] };
+      }).sort((a, b) => a.depth - b.depth);
+
+      sortedBlocks.forEach((b) => {
+        const zb = b.zBase;
+        const p000 = proj(b.x, b.y, zb);
+        const p100 = proj(b.x + b.l, b.y, zb);
+        const p110 = proj(b.x + b.l, b.y + b.w, zb);
+        const p010 = proj(b.x, b.y + b.w, zb);
+        const p001 = proj(b.x, b.y, zb + b.h);
+        const p101 = proj(b.x + b.l, b.y, zb + b.h);
+        const p111 = proj(b.x + b.l, b.y + b.w, zb + b.h);
+        const p011 = proj(b.x, b.y + b.w, zb + b.h);
+
+        const isBad = b.overflow;
+        const fillTop   = isBad ? 'rgba(239, 68, 68, 0.50)' : b.color.fillTop;
+        const fillSide1 = isBad ? 'rgba(239, 68, 68, 0.32)' : b.color.fillS1;
+        const fillSide2 = isBad ? 'rgba(220, 38, 38, 0.38)' : b.color.fillS2;
+        const strokeCol = isBad ? '#ef4444' : b.color.hex;
+
+        drawPoly([p010, p110, p111, p011], fillSide1, strokeCol, 1.0);
+        drawPoly([p100, p110, p111, p101], fillSide2, strokeCol, 1.0);
+        drawPoly([p000, p010, p011, p001], fillSide2, strokeCol, 0.85);
+        drawPoly([p000, p100, p101, p001], fillSide1, strokeCol, 0.85);
+        drawPoly([p001, p101, p111, p011], fillTop, strokeCol, 1.2);
+      });
+
+      // Outer Trailer Wireframe or Legal Height Envelope (dashed for open-deck Flatbed/Step Deck)
+      const isOpen = isFlatbed || isStepDeck;
+      const t0 = proj(0, 0, Hi), t1 = proj(L, 0, Hi), t2 = proj(L, Wi, Hi), t3 = proj(0, Wi, Hi);
+      drawPoly([t0, t1, t2, t3], null, isOpen ? 'rgba(148, 163, 184, 0.32)' : 'rgba(148, 163, 184, 0.48)', 1.1, isOpen);
+
+      const f0 = proj(0, 0, 0), f1 = proj(L, 0, isStepDeck ? stepRise : 0);
+      const f2 = proj(L, Wi, isStepDeck ? stepRise : 0), f3 = proj(0, Wi, 0);
+
+      ctx.save();
+      if (isOpen) ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = isOpen ? 'rgba(148, 163, 184, 0.25)' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      [[f0, t0], [f1, t1], [f2, t2], [f3, t3]].forEach(([a, b]) => {
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      });
+      ctx.restore();
+
+      // Dimension Callout Lines
+      if (!isTopDown) {
+        const topStart = proj(0, 0, Hi + 22);
+        const topEnd   = proj(L, 0, Hi + 22);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(topStart[0], topStart[1]); ctx.lineTo(topEnd[0], topEnd[1]); ctx.stroke();
+
+        ctx.font = '500 11px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = '#b5c5dc';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${m.spec.maxLft}' Total Length`, (topStart[0] + topEnd[0]) / 2, (topStart[1] + topEnd[1]) / 2 - 7);
+
+        const usedX = Math.min(L, m.usedLenIn);
+        const u0 = proj(0, Wi + 18, 0), u1 = proj(usedX, Wi + 18, 0), u2 = proj(L, Wi + 18, 0);
+        ctx.strokeStyle = m.fits ? 'rgba(129, 140, 248, 0.8)' : 'rgba(239, 68, 68, 0.85)';
+        ctx.beginPath(); ctx.moveTo(u0[0], u0[1]); ctx.lineTo(u1[0], u1[1]); ctx.stroke();
+
+        ctx.fillStyle = m.fits ? '#e4ebf5' : '#fca5a5';
+        ctx.fillText(`${m.usedLenFt.toFixed(1)}' Used`, (u0[0] + u1[0]) / 2, (u0[1] + u1[1]) / 2 + 14);
+
+        if (m.remLenFt > 0.1) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+          ctx.beginPath(); ctx.moveTo(u1[0], u1[1]); ctx.lineTo(u2[0], u2[1]); ctx.stroke();
+          ctx.fillStyle = '#8ea2bf';
+          ctx.fillText(`${m.remLenFt.toFixed(1)}' Remaining`, (u1[0] + u2[0]) / 2, (u1[1] + u2[1]) / 2 + 14);
+        }
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function draw2DCanvas(m) {
+      const wrap = document.getElementById('canvas2d-wrap');
+      const canvas = document.getElementById('canvas2d');
+      if (!wrap || !canvas || wrap.clientWidth === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = wrap.clientWidth;
+      const H = wrap.clientHeight || 102;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const padX = 12;
+      const padY = 10;
+      const sc = Math.min((W - padX * 2) / m.maxLin, (H - padY * 2) / m.spec.maxWin);
+      const boxW = m.maxLin * sc;
+      const boxH = m.spec.maxWin * sc;
+      const ox = (W - boxW) / 2;
+      const oy = (H - boxH) / 2;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(ox, oy, boxW, boxH);
+      ctx.strokeRect(ox, oy, boxW, boxH);
+
+      // Step deck upper deck shading in 2D floor plan
+      if (m.spec.deckType === 'stepdeck') {
+        const sx = ox + m.lowerDeckLen * sc;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+        ctx.fillRect(sx, oy, boxW - (m.lowerDeckLen * sc), boxH);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+        ctx.beginPath(); ctx.moveTo(sx, oy); ctx.lineTo(sx, oy + boxH); ctx.stroke();
+      }
+
+      // Grid lines every 4 ft
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+      ctx.lineWidth = 1;
+      for (let gx = 48; gx < m.maxLin; gx += 48) {
+        const x = ox + gx * sc;
+        ctx.beginPath(); ctx.moveTo(x, oy); ctx.lineTo(x, oy + boxH); ctx.stroke();
+      }
+
+      // Floor-level blocks
+      m.blocks.filter((b) => b.z === 0).forEach((b) => {
+        const bx = ox + b.x * sc;
+        const by = oy + b.y * sc;
+        const bw = b.l * sc;
+        const bh = b.w * sc;
+        const isBad = b.overflow;
+
+        ctx.fillStyle = isBad ? 'rgba(239, 68, 68, 0.45)' : b.color.fillTop;
+        ctx.strokeStyle = isBad ? '#ef4444' : b.color.hex;
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx, by, bw, bh);
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 2) drawVisualizers();
+      else if (state.activeTab === 4) renderReports();
+    });
+
+    /* =========================================================
+       TAB 4: ANALYTICS & REPORTS (MONTHLY / YEARLY + EXPORTS)
+       ========================================================= */
+    let reportMode = 'monthly'; // 'monthly' | 'yearly'
+    let reportPeriodKey = null; // e.g., '2026-12' or '2026'
+    let lastReportSnapshot = null;
+
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    function parseLoadDate(load) {
+      if (load && typeof load.createdAt === 'number' && !isNaN(load.createdAt)) {
+        return new Date(load.createdAt);
+      }
+      if (load && load.savedAt) {
+        const parsed = new Date(`${load.savedAt}, ${new Date().getFullYear()}`);
+        if (!isNaN(parsed.getTime())) return parsed;
+      }
+      return new Date();
+    }
+
+    function setReportMode(mode) {
+      reportMode = mode === 'yearly' ? 'yearly' : 'monthly';
+      reportPeriodKey = null;
+      renderReports();
+    }
+
+    function onReportPeriodChange() {
+      const sel = document.getElementById('rep-period-select');
+      if (sel) reportPeriodKey = sel.value;
+      renderReports();
+    }
+
+    function hasSampleLoads() {
+      return state.bookedLoads.some((l) => l.isSample === true);
+    }
+
+    function toggleSampleReportData() {
+      if (hasSampleLoads()) {
+        state.bookedLoads = state.bookedLoads.filter((l) => !l.isSample);
+        renderBookedLoads();
+        renderReports();
+        saveState();
+        showToast('Sample test data removed');
+        return;
+      }
+
+      // Generate realistic sample loads across the current year & month so user can test Monthly & Yearly reports
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const todayDate = now.getDate();
+
+      const sampleMCs = ['MC 1492044', 'MC 883210', 'MC 1044921', 'MC 772914', 'MC 1339022', 'MC 918274', 'MC 1492044', 'MC 883210'];
+      const sampleDrivers = ['Marcus Vance', 'Devon Brooks', 'Carlos Mendez', 'Tyler Reed', 'Andre Morales', 'Kevin Walsh'];
+      const sampleStatuses = ['Empty & Ready', 'Empty & Ready', 'Empty & Ready', 'En Route Empty', 'Not Empty Yet', 'Unloading Now'];
+      // Realistic freight dispatch hour weights (busiest 15:00 - 19:00)
+      const peakHours = [9, 10, 11, 13, 14, 15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 19, 20, 21];
+
+      const generated = [];
+      for (let m = 0; m <= month; m++) {
+        const maxDay = (m === month) ? todayDate : new Date(year, m + 1, 0).getDate();
+        // Skip some days in earlier months to keep dataset fast (~180 sample loads)
+        const step = (m === month) ? 1 : 2;
+        for (let d = 1; d <= maxDay; d += step) {
+          const dtCheck = new Date(year, m, d);
+          const dow = dtCheck.getDay();
+          // Lighter on weekends
+          if (dow === 0 && d % 2 === 0) continue;
+          const countForDay = (dow === 0 || dow === 6)
+            ? (1 + (d % 3))
+            : (m === month ? (4 + ((d * 3) % 8)) : (3 + ((d + m) % 6)));
+
+          for (let k = 0; k < countForDay; k++) {
+            const hr = peakHours[(d * 7 + k * 3 + m) % peakHours.length];
+            const min = (k * 13 + d * 5) % 60;
+            const dt = new Date(year, m, d, hr, min, 0);
+            const mc = sampleMCs[(d + k + m) % sampleMCs.length];
+            const driver = sampleDrivers[(d + k) % sampleDrivers.length];
+            const status = sampleStatuses[(d + k * 2) % sampleStatuses.length];
+            const pass = ((d + k) % 11 !== 0);
+            const monStr = MONTH_NAMES[m];
+            const hh = String(hr).padStart(2, '0');
+            const mm = String(min).padStart(2, '0');
+
+            generated.push({
+              id: `sample_${year}_${m}_${d}_${k}`,
+              isSample: true,
+              createdAt: dt.getTime(),
+              savedAt: `${monStr} ${d}, ${hh}:${mm}`,
+              mc,
+              driver,
+              cell: `(214) 555-01${String(10 + ((d + k) % 89))}`,
+              equipment: `Trk ${300 + k} / Trl ${5100 + d}`,
+              vin: '',
+              eta: `${hh}:${mm}`,
+              status,
+              checks: pass ? [true, true, true] : [true, false, true],
+              notes: 'Sample test load for analytics preview',
+              tmsNote: `VETTED: ${pass ? 'PASS' : 'PENDING'} | MC: ${mc} | DRIVER: ${driver} | STATUS: ${status}`
+            });
+          }
+        }
+      }
+
+      state.bookedLoads = [...state.bookedLoads, ...generated];
+      renderBookedLoads();
+      renderReports();
+      saveState();
+      showToast(`Loaded ${generated.length} sample loads for report testing`);
+    }
+
+    function computeReportData() {
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth();
+
+      // Combine full vetted Booked Loads + quick (+1 / counter) logs without double-counting
+      const allEvents = [
+        ...state.bookedLoads.map((l) => ({ ...l, isQuick: false })),
+        ...(state.quickLogs || []).map((q) => ({ ...q, isQuick: true }))
+      ];
+
+      // Build available period options from allEvents + current period
+      const periodSet = new Set();
+      if (reportMode === 'monthly') {
+        periodSet.add(`${curYear}-${String(curMonth + 1).padStart(2, '0')}`);
+        allEvents.forEach((l) => {
+          const d = parseLoadDate(l);
+          periodSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        });
+      } else {
+        periodSet.add(String(curYear));
+        allEvents.forEach((l) => {
+          const d = parseLoadDate(l);
+          periodSet.add(String(d.getFullYear()));
+        });
+      }
+      const periods = Array.from(periodSet).sort().reverse();
+      if (!reportPeriodKey || !periodSet.has(reportPeriodKey)) {
+        reportPeriodKey = periods[0];
+      }
+
+      // Filter loads for the selected period
+      let periodLabel = '';
+      let selYear = curYear;
+      let selMonth = curMonth;
+      let totalSlots = 0;
+      let elapsedSlots = 0;
+
+      if (reportMode === 'monthly') {
+        const [yStr, mStr] = reportPeriodKey.split('-');
+        selYear = parseInt(yStr, 10);
+        selMonth = parseInt(mStr, 10) - 1;
+        periodLabel = `${MONTH_FULL[selMonth]} ${selYear}`;
+        totalSlots = new Date(selYear, selMonth + 1, 0).getDate();
+        if (selYear === curYear && selMonth === curMonth) {
+          elapsedSlots = Math.max(1, now.getDate());
+        } else if (selYear < curYear || (selYear === curYear && selMonth < curMonth)) {
+          elapsedSlots = totalSlots;
+        } else {
+          elapsedSlots = 0;
+        }
+      } else {
+        selYear = parseInt(reportPeriodKey, 10);
+        periodLabel = `Year ${selYear}`;
+        totalSlots = 12;
+        if (selYear === curYear) {
+          elapsedSlots = curMonth + 1;
+        } else if (selYear < curYear) {
+          elapsedSlots = 12;
+        } else {
+          elapsedSlots = 0;
+        }
+      }
+
+      const filtered = allEvents.filter((l) => {
+        const d = parseLoadDate(l);
+        if (reportMode === 'monthly') {
+          return d.getFullYear() === selYear && d.getMonth() === selMonth;
+        }
+        return d.getFullYear() === selYear;
+      });
+
+      // Buckets (days 1..N for Monthly, months 0..11 for Yearly)
+      const buckets = Array.from({ length: totalSlots }, (_, idx) => ({
+        index: idx,
+        label: reportMode === 'monthly' ? String(idx + 1) : MONTH_NAMES[idx],
+        fullLabel: reportMode === 'monthly'
+          ? `${MONTH_NAMES[selMonth]} ${idx + 1}, ${selYear} (${WEEKDAY_NAMES[new Date(selYear, selMonth, idx + 1).getDay()]})`
+          : `${MONTH_FULL[idx]} ${selYear}`,
+        loads: [],
+        count: 0,
+        vettedCount: 0,
+        passCount: 0,
+        hourCounts: new Array(24).fill(0)
+      }));
+
+      const hourTotals = new Array(24).fill(0);
+      const weekdayTotals = new Array(7).fill(0);
+      const mcCounts = {};
+      const statusCounts = {};
+      const activeDayKeys = new Set();
+      let totalPass = 0;
+      let fullLoggedCount = 0;
+      let quickLoggedCount = 0;
+
+      filtered.forEach((l) => {
+        const d = parseLoadDate(l);
+        const bIdx = reportMode === 'monthly' ? (d.getDate() - 1) : d.getMonth();
+        const hr = d.getHours();
+        const dow = d.getDay();
+        const isPass = !l.isQuick && Array.isArray(l.checks) && l.checks.every(Boolean);
+
+        if (buckets[bIdx]) {
+          buckets[bIdx].loads.push(l);
+          buckets[bIdx].count++;
+          if (!l.isQuick) {
+            buckets[bIdx].vettedCount++;
+            if (isPass) buckets[bIdx].passCount++;
+          }
+          buckets[bIdx].hourCounts[hr]++;
+        }
+
+        hourTotals[hr]++;
+        weekdayTotals[dow]++;
+
+        const dayKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        activeDayKeys.add(dayKey);
+
+        if (l.isQuick) {
+          quickLoggedCount++;
+        } else {
+          fullLoggedCount++;
+          if (isPass) totalPass++;
+          const mcNorm = (l.mc || '').trim().toUpperCase();
+          if (mcNorm) mcCounts[mcNorm] = (mcCounts[mcNorm] || 0) + 1;
+          const st = l.status || 'Unknown';
+          statusCounts[st] = (statusCounts[st] || 0) + 1;
+        }
+      });
+
+      const totalLoads = filtered.length;
+      const activeDays = activeDayKeys.size;
+      const avgPerActiveDay = activeDays > 0 ? totalLoads / activeDays : 0;
+
+      // Projection calculation
+      let projectedTotal = totalLoads;
+      let projPerRemainingSlot = 0;
+      if (reportMode === 'monthly') {
+        const remainingDays = Math.max(0, totalSlots - elapsedSlots);
+        const calendarRate = elapsedSlots > 0 ? totalLoads / elapsedSlots : 0;
+        projPerRemainingSlot = calendarRate;
+        projectedTotal = Math.round(totalLoads + calendarRate * remainingDays);
+      } else {
+        const remainingMonths = Math.max(0, 12 - elapsedSlots);
+        const monthlyRate = elapsedSlots > 0 ? totalLoads / elapsedSlots : 0;
+        projPerRemainingSlot = monthlyRate;
+        projectedTotal = Math.round(totalLoads + monthlyRate * remainingMonths);
+      }
+
+      // Busiest Hour (Average per active day & total)
+      let peakHour = -1;
+      let peakHourCount = 0;
+      for (let h = 0; h < 24; h++) {
+        if (hourTotals[h] > peakHourCount) {
+          peakHourCount = hourTotals[h];
+          peakHour = h;
+        }
+      }
+      const peakHourPct = totalLoads > 0 ? Math.round((peakHourCount / totalLoads) * 100) : 0;
+      const peakHourAvg = activeDays > 0 ? (peakHourCount / activeDays) : 0;
+
+      // Busiest 3-hour window
+      let bestWinStart = 0;
+      let bestWinCount = 0;
+      for (let h = 0; h < 22; h++) {
+        const sum3 = hourTotals[h] + hourTotals[h + 1] + hourTotals[h + 2];
+        if (sum3 > bestWinCount) {
+          bestWinCount = sum3;
+          bestWinStart = h;
+        }
+      }
+
+      // Busiest Weekday
+      let peakDow = -1;
+      let peakDowCount = 0;
+      for (let i = 0; i < 7; i++) {
+        if (weekdayTotals[i] > peakDowCount) {
+          peakDowCount = weekdayTotals[i];
+          peakDow = i;
+        }
+      }
+
+      // Unique & Repeat MCs
+      const uniqueMCs = Object.keys(mcCounts).length;
+      const repeatMCs = Object.values(mcCounts).filter((c) => c > 1).length;
+      const repeatRate = uniqueMCs > 0 ? Math.round((repeatMCs / uniqueMCs) * 100) : 0;
+      const passRate = fullLoggedCount > 0 ? Math.round((totalPass / fullLoggedCount) * 100) : 0;
+
+      // Best single day/month
+      let bestBucket = null;
+      buckets.forEach((b) => {
+        if (b.count > 0 && (!bestBucket || b.count > bestBucket.count)) bestBucket = b;
+      });
+
+      const shiftTarget = Math.max(1, Number(state.settings.targetLoads) || 25);
+
+      return {
+        mode: reportMode,
+        periods,
+        periodKey: reportPeriodKey,
+        periodLabel,
+        selYear,
+        selMonth,
+        totalSlots,
+        elapsedSlots,
+        filtered,
+        buckets,
+        hourTotals,
+        weekdayTotals,
+        statusCounts,
+        totalLoads,
+        fullLoggedCount,
+        quickLoggedCount,
+        activeDays,
+        avgPerActiveDay,
+        projectedTotal,
+        projPerRemainingSlot,
+        peakHour,
+        peakHourCount,
+        peakHourPct,
+        peakHourAvg,
+        bestWinStart,
+        bestWinCount,
+        peakDow,
+        peakDowCount,
+        uniqueMCs,
+        repeatMCs,
+        repeatRate,
+        passRate,
+        bestBucket,
+        shiftTarget
+      };
+    }
+
+    function fmtHourRange(h) {
+      if (h < 0) return '--:--';
+      const a = String(h).padStart(2, '0') + ':00';
+      const b = String((h + 1) % 24).padStart(2, '0') + ':00';
+      return `${a}–${b}`;
+    }
+
+    function renderReports() {
+      const r = computeReportData();
+      lastReportSnapshot = r;
+
+      // Mode buttons
+      const btnM = document.getElementById('rep-mode-monthly');
+      const btnY = document.getElementById('rep-mode-yearly');
+      if (btnM && btnY) {
+        if (r.mode === 'monthly') {
+          btnM.className = 'px-3 py-1 text-xs font-semibold bg-white text-black transition';
+          btnY.className = 'px-3 py-1 text-xs font-semibold bg-[#0e0e11] text-[#a1a1aa] hover:text-white transition';
+        } else {
+          btnY.className = 'px-3 py-1 text-xs font-semibold bg-white text-black transition';
+          btnM.className = 'px-3 py-1 text-xs font-semibold bg-[#0e0e11] text-[#a1a1aa] hover:text-white transition';
+        }
+      }
+
+      // Sample Data button label
+      const btnSample = document.getElementById('btn-sample-data');
+      if (btnSample) {
+        if (hasSampleLoads()) {
+          btnSample.textContent = 'Clear Sample Data';
+          btnSample.className = 'desk-btn px-3 py-1 text-xs font-medium text-amber-300 border-amber-500/40';
+        } else {
+          btnSample.textContent = 'Load Sample Data';
+          btnSample.className = 'desk-btn px-3 py-1 text-xs font-medium';
+        }
+      }
+
+      // Populate period dropdown
+      const sel = document.getElementById('rep-period-select');
+      if (sel) {
+        sel.innerHTML = r.periods.map((p) => {
+          let lbl = p;
+          if (r.mode === 'monthly') {
+            const [y, m] = p.split('-');
+            lbl = `${MONTH_FULL[parseInt(m, 10) - 1]} ${y}`;
+          } else {
+            lbl = `Year ${p}`;
+          }
+          return `<option value="${p}" ${p === r.periodKey ? 'selected' : ''}>${lbl}</option>`;
+        }).join('');
+      }
+
+      // KPIs
+      document.getElementById('rep-kpi-total').textContent = r.totalLoads.toLocaleString();
+      document.getElementById('rep-kpi-total-sub').textContent = `${r.activeDays} active booking day${r.activeDays === 1 ? '' : 's'}`;
+
+      document.getElementById('rep-kpi-avg').textContent = r.avgPerActiveDay.toFixed(1);
+      document.getElementById('rep-kpi-avg-sub').textContent = `Target: ${r.shiftTarget}/shift`;
+
+      document.getElementById('rep-kpi-proj').textContent = r.projectedTotal.toLocaleString();
+      const projLabel = r.mode === 'monthly'
+        ? (r.elapsedSlots < r.totalSlots ? `est. end of ${MONTH_NAMES[r.selMonth]} (${r.totalSlots - r.elapsedSlots}d left)` : `${MONTH_NAMES[r.selMonth]} closed`)
+        : (r.elapsedSlots < 12 ? `est. full year (${12 - r.elapsedSlots} mo left)` : `${r.selYear} closed`);
+      document.getElementById('rep-kpi-proj-sub').textContent = projLabel;
+
+      document.getElementById('rep-kpi-peak').textContent = r.peakHour >= 0 ? fmtHourRange(r.peakHour) : '--:--';
+      document.getElementById('rep-kpi-peak-sub').textContent = r.peakHour >= 0
+        ? `${r.peakHourAvg.toFixed(1)}/day avg • ${r.peakHourPct}% of volume`
+        : 'Book loads to see peak hour';
+
+      document.getElementById('rep-kpi-quality').textContent = `${r.passRate}%`;
+      document.getElementById('rep-kpi-quality-sub').textContent = `${r.uniqueMCs} unique MCs (${r.repeatRate}% repeat)`;
+
+      // Chart titles & peak window
+      document.getElementById('rep-volume-chart-title').textContent =
+        r.mode === 'monthly' ? `Loads Booked Per Day — ${r.periodLabel}` : `Loads Booked Per Month — ${r.periodLabel}`;
+      document.getElementById('rep-hourly-window').textContent = r.bestWinCount > 0
+        ? `Peak 3h Window: ${String(r.bestWinStart).padStart(2, '0')}:00–${String((r.bestWinStart + 3) % 24).padStart(2, '0')}:00`
+        : 'Peak Window: --';
+
+      // Weekday bars
+      const maxDow = Math.max(1, ...r.weekdayTotals);
+      document.getElementById('rep-busiest-weekday').textContent =
+        r.peakDow >= 0 ? `Busiest: ${WEEKDAY_NAMES[r.peakDow]} (${r.peakDowCount})` : '--';
+
+      const dowOrder = [1, 2, 3, 4, 5, 6, 0]; // Mon -> Sun
+      document.getElementById('rep-weekday-bars').innerHTML = dowOrder.map((dIdx) => {
+        const cnt = r.weekdayTotals[dIdx];
+        const pct = Math.round((cnt / maxDow) * 100);
+        const isPeak = dIdx === r.peakDow && cnt > 0;
+        return `
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="w-8 font-medium ${isPeak ? 'text-white' : 'text-[#a1a1aa]'}">${WEEKDAY_NAMES[dIdx]}</span>
+            <div class="flex-1 h-2 bg-[#141418] rounded-[1px] overflow-hidden">
+              <div class="h-full ${isPeak ? 'bg-emerald-400' : 'bg-white/75'}" style="width:${pct}%"></div>
+            </div>
+            <span class="w-8 text-right font-semibold ${isPeak ? 'text-emerald-400' : 'text-[#d4d4d8]'}">${cnt}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Extra dispatch metrics
+      const topStatusEntry = Object.entries(r.statusCounts).sort((a, b) => b[1] - a[1])[0];
+      const topStatusStr = topStatusEntry ? `${topStatusEntry[0]} (${Math.round((topStatusEntry[1] / Math.max(1, r.fullLoggedCount)) * 100)}%)` : 'N/A';
+      const bestSlotStr = r.bestBucket ? `${r.bestBucket.label} (${r.bestBucket.count} loads)` : 'N/A';
+
+      document.getElementById('rep-extra-stats').innerHTML = `
+        <div class="flex items-center justify-between"><span class="text-[#a1a1aa]">Best ${r.mode === 'monthly' ? 'Day' : 'Month'}:</span><strong class="text-white">${escapeHtml(bestSlotStr)}</strong></div>
+        <div class="flex items-center justify-between"><span class="text-[#a1a1aa]">Full Logged / Quick (+1):</span><strong class="text-white">${r.fullLoggedCount} / ${r.quickLoggedCount}</strong></div>
+        <div class="flex items-center justify-between"><span class="text-[#a1a1aa]">Top Driver Status:</span><strong class="text-emerald-400">${escapeHtml(topStatusStr)}</strong></div>
+        <div class="flex items-center justify-between"><span class="text-[#a1a1aa]">Unique Carriers (MCs):</span><strong class="text-white">${r.uniqueMCs}</strong></div>
+        <div class="flex items-center justify-between"><span class="text-[#a1a1aa]">Repeat Carrier Rate:</span><strong class="text-white">${r.repeatRate}% (${r.repeatMCs} MCs)</strong></div>
+      `;
+
+      // Breakdown Table
+      document.getElementById('rep-table-title').textContent =
+        r.mode === 'monthly' ? `Daily Booking Breakdown (${r.periodLabel})` : `Monthly Booking Breakdown (${r.periodLabel})`;
+
+      const nonEmptyBuckets = r.buckets.filter((b) => b.count > 0).reverse();
+      document.getElementById('rep-table-subtitle').textContent = `${nonEmptyBuckets.length} active ${r.mode === 'monthly' ? 'day' : 'month'}${nonEmptyBuckets.length === 1 ? '' : 's'}`;
+
+      const tbl = document.getElementById('rep-breakdown-table');
+      if (nonEmptyBuckets.length === 0) {
+        tbl.innerHTML = `
+          <div class="p-6 text-center text-[#71717a] text-xs">
+            No booked loads recorded for ${escapeHtml(r.periodLabel)}. Save loads in Tab 1, tap <strong class="text-white">+1</strong>, or click <strong class="text-white">Load Sample Data</strong> above to test.
+          </div>
+        `;
+      } else {
+        tbl.innerHTML = nonEmptyBuckets.map((b) => {
+          const hasVetted = b.vettedCount > 0;
+          const pRate = hasVetted ? Math.round((b.passCount / b.vettedCount) * 100) : null;
+          let bPeakH = -1, bPeakC = 0;
+          b.hourCounts.forEach((c, h) => { if (c > bPeakC) { bPeakC = c; bPeakH = h; } });
+
+          const slotTarget = r.mode === 'monthly' ? r.shiftTarget : (r.shiftTarget * 22);
+          const diff = b.count - slotTarget;
+          const diffHtml = diff >= 0
+            ? `<span class="text-emerald-400 font-semibold">+${diff} vs target</span>`
+            : `<span class="text-[#a1a1aa]">${diff} vs target</span>`;
+
+          return `
+            <div class="grid grid-cols-12 gap-2 px-3 py-2 items-center hover:bg-[#141418]">
+              <div class="col-span-3 font-medium text-white truncate">${escapeHtml(b.fullLabel)}</div>
+              <div class="col-span-2 text-center font-bold text-white">${b.count}</div>
+              <div class="col-span-2 text-center ${!hasVetted ? 'text-[#71717a]' : (pRate === 100 ? 'text-emerald-400' : 'text-amber-300')}">${hasVetted ? pRate + '%' : 'Quick'}</div>
+              <div class="col-span-2 text-center text-[#d4d4d8]">${bPeakH >= 0 ? String(bPeakH).padStart(2, '0') + ':00' : '--'}</div>
+              <div class="col-span-3 text-right">${diffHtml}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      drawReportVolumeChart(r);
+      drawReportHourlyChart(r);
+    }
+
+    function drawReportVolumeChart(r) {
+      const wrap = document.getElementById('rep-chart-volume-wrap');
+      const canvas = document.getElementById('rep-chart-volume');
+      if (!wrap || !canvas || wrap.clientWidth === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = wrap.clientWidth;
+      const H = wrap.clientHeight || 230;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 36, padR = 14, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const targetLine = r.mode === 'monthly' ? r.shiftTarget : (r.shiftTarget * 22);
+      const maxActual = Math.max(0, ...r.buckets.map((b) => b.count));
+      const maxY = Math.max(5, Math.ceil(Math.max(maxActual, r.projPerRemainingSlot, r.totalLoads > 0 ? targetLine * 0.6 : 10) * 1.18));
+
+      // Horizontal grid lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      ctx.font = '500 10px "Inter", sans-serif';
+      ctx.fillStyle = '#71717a';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const val = Math.round((maxY / 4) * i);
+        const y = padT + plotH - (val / maxY) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(String(val), padL - 6, y + 3);
+      }
+
+      // Bars (Actual + Projected for remaining slots)
+      const n = r.buckets.length;
+      const slotW = plotW / n;
+      const barW = Math.max(3, slotW * 0.68);
+
+      r.buckets.forEach((b, idx) => {
+        const isFuture = idx >= r.elapsedSlots;
+        const val = isFuture ? r.projPerRemainingSlot : b.count;
+        const barH = (val / maxY) * plotH;
+        const x = padL + idx * slotW + (slotW - barW) / 2;
+        const y = padT + plotH - barH;
+
+        if (isFuture && val > 0) {
+          ctx.fillStyle = 'rgba(113, 113, 122, 0.25)';
+          ctx.fillRect(x, y, barW, barH);
+          ctx.save();
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = 'rgba(161, 161, 170, 0.55)';
+          ctx.strokeRect(x, y, barW, barH);
+          ctx.restore();
+        } else if (val > 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x, y, barW, barH);
+        }
+
+        // X-axis label
+        const showLbl = r.mode === 'yearly' || idx === 0 || (idx + 1) % 5 === 0 || idx === n - 1;
+        if (showLbl) {
+          ctx.fillStyle = '#a1a1aa';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.label, x + barW / 2, H - 10);
+        }
+      });
+
+      // Target reference line (only if within chart scale)
+      if (targetLine <= maxY) {
+        const ty = padT + plotH - (targetLine / maxY) * plotH;
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(W - padR, ty); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.textAlign = 'left';
+    }
+
+    function drawReportHourlyChart(r) {
+      const wrap = document.getElementById('rep-chart-hourly-wrap');
+      const canvas = document.getElementById('rep-chart-hourly');
+      if (!wrap || !canvas || wrap.clientWidth === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = wrap.clientWidth;
+      const H = wrap.clientHeight || 230;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 32, padR = 12, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxH = Math.max(1, ...r.hourTotals);
+      const maxY = Math.max(2, Math.ceil(maxH * 1.2));
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      ctx.font = '500 10px "Inter", sans-serif';
+      ctx.fillStyle = '#71717a';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const val = Math.round((maxY / 4) * i);
+        const y = padT + plotH - (val / maxY) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(String(val), padL - 6, y + 3);
+      }
+
+      const slotW = plotW / 24;
+      const barW = Math.max(4, slotW * 0.68);
+
+      for (let h = 0; h < 24; h++) {
+        const cnt = r.hourTotals[h];
+        const barH = (cnt / maxY) * plotH;
+        const x = padL + h * slotW + (slotW - barW) / 2;
+        const y = padT + plotH - barH;
+        const isPeak = (h === r.peakHour && cnt > 0);
+        const inPeakWin = (r.bestWinCount > 0 && h >= r.bestWinStart && h < r.bestWinStart + 3 && cnt > 0);
+
+        if (cnt > 0) {
+          ctx.fillStyle = isPeak ? '#34d399' : (inPeakWin ? '#ffffff' : '#71717a');
+          ctx.fillRect(x, y, barW, barH);
+        }
+
+        if (h % 3 === 0) {
+          ctx.fillStyle = '#a1a1aa';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${String(h).padStart(2, '0')}h`, x + barW / 2, H - 10);
+        }
+      }
+      ctx.textAlign = 'left';
+    }
+
+    function triggerFileDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadReportCSV() {
+      const r = lastReportSnapshot || computeReportData();
+      const lines = [];
+      lines.push(`"PAIGON Dispatch Performance Report","${r.periodLabel}"`);
+      lines.push(`"Mode","${r.mode.toUpperCase()}"`);
+      lines.push(`"Total Loads Booked","${r.totalLoads}"`);
+      lines.push(`"Active Booking Days","${r.activeDays}"`);
+      lines.push(`"Daily Average (Active Days)","${r.avgPerActiveDay.toFixed(2)}"`);
+      lines.push(`"Projected Period Total","${r.projectedTotal}"`);
+      lines.push(`"Busiest Hour","${fmtHourRange(r.peakHour)}"`);
+      lines.push(`"Vetting Pass Rate","${r.passRate}%"`);
+      lines.push(`"Unique MCs","${r.uniqueMCs}"`);
+      lines.push(`"Repeat Carrier Rate","${r.repeatRate}%"`);
+      lines.push('');
+      lines.push('"Period / Date","Loads Booked","Vetted Pass %","Peak Hour"');
+      r.buckets.filter((b) => b.count > 0).forEach((b) => {
+        const pRateStr = b.vettedCount > 0 ? `${Math.round((b.passCount / b.vettedCount) * 100)}%` : 'Quick (+1)';
+        let ph = -1, pc = 0;
+        b.hourCounts.forEach((c, h) => { if (c > pc) { pc = c; ph = h; } });
+        lines.push(`"${b.fullLabel}","${b.count}","${pRateStr}","${ph >= 0 ? fmtHourRange(ph) : 'N/A'}"`);
+      });
+      lines.push('');
+      lines.push('"Hourly Breakdown (00:00-23:00)","Total Loads","Avg Per Active Day"');
+      r.hourTotals.forEach((c, h) => {
+        const avgH = r.activeDays > 0 ? (c / r.activeDays).toFixed(2) : '0.00';
+        lines.push(`"${fmtHourRange(h)}","${c}","${avgH}"`);
+      });
+
+      const safeName = `PAIGON_Report_${r.periodKey}.csv`;
+      triggerFileDownload(safeName, lines.join('\n'), 'text/csv;charset=utf-8;');
+      showToast(`Downloaded ${safeName}`);
+    }
+
+    function downloadReportHTML() {
+      const r = lastReportSnapshot || computeReportData();
+      const rowsHtml = r.buckets.filter((b) => b.count > 0).map((b) => {
+        const pRateStr = b.vettedCount > 0 ? `${Math.round((b.passCount / b.vettedCount) * 100)}%` : 'Quick (+1)';
+        let ph = -1, pc = 0;
+        b.hourCounts.forEach((c, h) => { if (c > pc) { pc = c; ph = h; } });
+        return `<tr><td>${escapeHtml(b.fullLabel)}</td><td style="text-align:center;font-weight:700">${b.count}</td><td style="text-align:center">${pRateStr}</td><td style="text-align:center">${ph >= 0 ? fmtHourRange(ph) : '--'}</td></tr>`;
+      }).join('') || '<tr><td colspan="4" style="text-align:center;color:#71717a">No loads recorded in this period.</td></tr>';
+
+      const hourlyHtml = r.hourTotals.map((c, h) => {
+        const pct = r.peakHourCount > 0 ? Math.round((c / r.peakHourCount) * 100) : 0;
+        return `<div style="display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:3px;"><span style="width:76px;color:#52525b">${fmtHourRange(h)}</span><div style="flex:1;background:#e4e4e7;height:8px;"><div style="width:${pct}%;background:${h === r.peakHour && c > 0 ? '#059669' : '#18181b'};height:100%"></div></div><span style="width:28px;text-align:right;font-weight:600">${c}</span></div>`;
+      }).join('');
+
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PAIGON Dispatch Report — ${escapeHtml(r.periodLabel)}</title>
+<style>
+  body { font-family: 'Segoe UI', Inter, Arial, sans-serif; color: #111; background: #fff; margin: 0; padding: 32px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .hdr { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 20px; }
+  .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.18em; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 22px; }
+  .kpi { border: 1px solid #d4d4d8; padding: 10px 12px; }
+  .kpi-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #52525b; font-weight: 700; }
+  .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .kpi-sub { font-size: 11px; color: #71717a; margin-top: 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid #e4e4e7; padding-bottom: 6px; margin: 22px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #e4e4e7; padding: 7px 10px; text-align: left; }
+  th { background: #f4f4f5; font-size: 11px; text-transform: uppercase; }
+  @media print { body { padding: 12px; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div><span class="brand">PAIGON</span> &nbsp;|&nbsp; Dispatch Performance Report</div>
+      <div style="font-size:12px;color:#52525b">${escapeHtml(r.periodLabel)} (${r.mode.toUpperCase()}) • Generated ${escapeHtml(formatNowStamp())}</div>
+    </div>
+    <div class="no-print" style="margin-bottom:16px;">
+      <button onclick="window.print()" style="padding:7px 14px;background:#111;color:#fff;border:none;font-weight:700;cursor:pointer;">Print / Save as PDF</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-lbl">Loads Booked</div><div class="kpi-val">${r.totalLoads}</div><div class="kpi-sub">${r.activeDays} active days</div></div>
+      <div class="kpi"><div class="kpi-lbl">Daily Avg</div><div class="kpi-val">${r.avgPerActiveDay.toFixed(1)}</div><div class="kpi-sub">Target ${r.shiftTarget}/shift</div></div>
+      <div class="kpi"><div class="kpi-lbl">Projection</div><div class="kpi-val" style="color:#059669">${r.projectedTotal}</div><div class="kpi-sub">End of period est.</div></div>
+      <div class="kpi"><div class="kpi-lbl">Busiest Hour</div><div class="kpi-val" style="font-size:16px">${fmtHourRange(r.peakHour)}</div><div class="kpi-sub">${r.peakHourPct}% of volume</div></div>
+      <div class="kpi"><div class="kpi-lbl">Vetting Pass</div><div class="kpi-val">${r.passRate}%</div><div class="kpi-sub">${r.uniqueMCs} MCs (${r.repeatRate}% repeat)</div></div>
+    </div>
+    <h2>Hourly Booking Distribution</h2>
+    <div style="columns:2;column-gap:24px;">${hourlyHtml}</div>
+    <h2>${r.mode === 'monthly' ? 'Daily' : 'Monthly'} Breakdown</h2>
+    <table>
+      <thead><tr><th>Date / Period</th><th style="text-align:center">Loads</th><th style="text-align:center">Vetted Pass</th><th style="text-align:center">Peak Hour</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  </div>
+</body>
+</html>`;
+
+      const safeName = `PAIGON_Report_${r.periodKey}.html`;
+      triggerFileDownload(safeName, htmlDoc, 'text/html;charset=utf-8;');
+      showToast(`Downloaded ${safeName} (open to Print / Save PDF)`);
+    }
+
+    /* =========================================================
+       CLIPBOARD & TOAST UTILITIES
+       ========================================================= */
+    function registerAppManifest() {
+      try {
+        const manifest = {
+          name: 'PAIGON Dispatch Suite',
+          short_name: 'PAIGON',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#050505',
+          theme_color: '#000000'
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        // Ignore if restricted in sandboxed iframe
+      }
+    }
+
+    function copyTemplate(elementId, btnEl) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.select();
+      el.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        if (btnEl) {
+          const orig = btnEl.innerHTML;
+          btnEl.textContent = 'Copied!';
+          setTimeout(() => { btnEl.innerHTML = orig; }, 1400);
+        }
+        showToast('Copied to clipboard');
+      } catch (err) {
+        showToast('Copy failed — use Ctrl+C');
+      }
+      window.getSelection().removeAllRanges();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    /* =========================================================
+       INIT
+       ========================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      registerAppManifest();
+      document.getElementById('c-nonstack').checked = !!state.cargo.nonStackable;
+      renderDimRows();
+      selectEquipment(state.cargo.eq || 'van53');
+      renderVetting();
+      renderBookedLoads();
+      switchTab([1, 2, 3, 4, 5].includes(state.activeTab) ? state.activeTab : 2);
+      updateGlobalHeader();
+      initCanvasInteractions();
+      setInterval(updateGlobalHeader, 30000);
+      setInterval(() => {
+        if (state.activeTab === 5) renderUSTimezonesTab();
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
