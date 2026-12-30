@@ -1,0 +1,18 @@
+{
+"name": "PAIGON Dispatch Suite",
+"short_name": "PAIGON",
+"description": "Freight Dispatch Vetting, Cargo Packer, Booked Loads & US Time Zones",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"background_color": "#050505",
+"theme_color": "#000000",
+"icons": [
+{
+"src": "PAIGON_Symbol_White_on_Black.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
+}
